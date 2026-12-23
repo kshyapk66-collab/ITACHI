@@ -85,7 +85,7 @@ public sealed class Mic(Func<string?> device) : IMic
                     while (_run && cap.Next(out var left) == 0 && left > 0)
                     {
                         if (cap.Get(out var p, out var k, out var flags, out _, out _) != 0) break; if (raw.Length < k) raw = new short[k]; if ((flags & 2) != 0) Array.Clear(raw, 0, (int)k); else Marshal.Copy(p, raw, 0, (int)k); cap.Release(k);
-                        for (int i = 0; i < k; i++) { f[n++] = Math.Clamp(raw[i] / 32768f * 1.7f, -1f, 1f); // a quiet microphone still reaches the ears if (n == Frame) { n = 0; Heard?.Invoke((float[])f.Clone()); } }
+                        for (int i = 0; i < k; i++) { f[n++] = Math.Clamp(raw[i] / 32768f * 1.7f, -1f, 1f); if (n == Frame) { n = 0; Heard?.Invoke((float[])f.Clone()); } }
                     }
                     if (cap.Next(out _) is var h && h < 0) throw new COMException("The microphone went away.", h);
                 }

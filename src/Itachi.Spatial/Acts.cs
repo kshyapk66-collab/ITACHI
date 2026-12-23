@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Numerics;
 using System.Text.Json;
 using Itachi.Core;
@@ -43,6 +45,9 @@ public sealed partial class App
             case "hud": Hud(!_hud); break;
             case "hud.on": Hud(true); break;
             case "dim": _pit.Dim = !_pit.Dim; break;
+            case "settings":
+                { var exe = Path.Combine(AppContext.BaseDirectory, "ItachiSettings.exe"); if (!File.Exists(exe)) exe = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "app", "ItachiSettings.exe")); if (File.Exists(exe)) { try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) })?.Dispose(); _s.Play("open"); } catch (Exception e) { Log.Error("settings", e); return "settings could not open"; } } else return "settings is not installed"; }
+                break;
             case "review": if (Of("review") is { Leaving: < 0 } c) { c.Dismiss(); Rects(); } else OpenReview(); break;
             case "boot": Boot(); break;
             case "talk": if (_online) _ = Send("listen"); else return "the core isn't connected"; break;
