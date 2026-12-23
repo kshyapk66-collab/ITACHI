@@ -15,14 +15,13 @@ jobs:
       - name: Build
         shell: bash
         run: for p in src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
-      - name: Package exe
+      - name: Small voice models
+        shell: bash
+        run: bash scripts/get-models.sh small
+      - name: Package setup exe
         shell: pwsh
-        run: |
-          foreach ($p in 'Itachi.Shell','Itachi.Service','Itachi.Cli','Itachi.Control') { dotnet build "src\$p" -c Release -v q --nologo -o dist\app; if ($LASTEXITCODE) { exit 1 } }
-          dotnet build src\Itachi.Spatial -c Release -v q --nologo -o dist\v2; if ($LASTEXITCODE) { exit 1 }
-          Copy-Item setup.ps1 dist\setup.ps1
-          Compress-Archive -Path dist\* -DestinationPath ITACHI-1.0.0-windows.zip
+        run: .\scripts\package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: ITACHI-1.0.0-windows
-          path: ITACHI-1.0.0-windows.zip
+          name: ITACHI-Setup-1.0.0
+          path: dist/release/ITACHI-Setup-1.0.0.exe
