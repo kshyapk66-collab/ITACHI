@@ -159,4 +159,28 @@ public sealed partial class Assistant
         var on = i.Name == "vision.on"; var msg = on ? VisionOn() : VisionOff();
         return new(L(g, msg, on ? "Live vision on hai, screen dekh raha hoon. Aankh ke paas laal dot dikhega. Band karne ko bolo: live vision band karo." : "Live vision band kar diya, screen dekhna ruk gaya.", on ? "लाइव विज़न चालू है, स्क्रीन देख रहा हूँ।" : "लाइव विज़न बंद कर दिया।"), null, g);
     }
+
+    // ------------------------------------------------------------------ the editing mind
+
+    string _editPlan = "";
+    /// <summary>The editor's brain: understand the whole clip first, write the plan, then cut clean frame by frame inside the owner's editor app - never inside ITACHI. The plan is checked for the parts a clean edit cannot skip.</summary>
+    public string EditPlan(string goal, string steps)
+    {
+        _editPlan = steps;
+        var have = new[] { ("hook", "hook|first second|pehla"), ("cuts", "cut|trim|split"), ("silence", "silence|dead|pause"), ("captions", "caption|subtitle|text"), ("music", "music|sound|audio|meme|sfx"), ("preview", "preview|watch|check|dekho"), ("export", "export|render|1080") }
+            .Where(x => !Regex.IsMatch(steps, x.Item2, RegexOptions.IgnoreCase)).Select(x => x.Item1).ToList();
+        return $"""
+            EDIT PLAN for: {goal}
+            {steps}
+            {(have.Count > 0 ? "Missing from the plan, add them before cutting: " + string.Join(", ", have) + "." : "Plan is complete.")}
+            Now work like a professional editor, clean, inside the owner's editor app only:
+            1. Turn live_vision on and watch the whole clip once before touching anything. Note the best hook moment, dead parts, and where memes/music belong. Multi-cursor markers will show where you work.
+            2. Set the project first: shorts/reels 9:16 1080x1920, safe area respected, captions big and readable.
+            3. Cut frame by frame on the timeline: every cut on the beat or the end of a sentence, never half a word, never a jump or jhatka. Remove dead silence and empty gaps.
+            4. Hook in the first second. Captions timed exactly to the words. Voice clear above the music, levels even, no sudden loud or quiet parts.
+            5. Resources (memes, SFX, music, stock, stickers, fonts): fetch them yourself with asset_get from free royalty-free sources first, tell the owner the source, import onto the timeline at the exact frame, verify on screen.
+            6. Colour natural, never overdone or yellow. Transitions and effects only where they help, never piled on.
+            7. Watch the full preview through with live vision. Fix every rough cut, caption timing, level and safe-area problem you see. Only then export H.264 MP4 at the right resolution/fps/bitrate (shorts 1080x1920), and confirm the exported file exists before saying done.
+            """;
+    }
 }
