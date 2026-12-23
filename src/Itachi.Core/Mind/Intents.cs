@@ -85,6 +85,8 @@ public static class Router
     const string N = @"\d+|five|ten|fifteen|twenty|thirty|das|paanch|bees|दस|पांच|पाँच";
     static readonly (string Name, Regex Rx)[] Rules = Daily.First.Concat(new (string, string)[]
     {
+        ("vision.off", @"^(live vision|vision|screen (dekhna|watching)?) ?(band|off|stop|roko|ruk|बंद|ऑफ)( karo| kar do| kar| do| please)?[.!]*$|^(stop|band karo|roko) (live vision|screen dekhna|watching( the)? screen)[.!]*$|^(screen|स्क्रीन) (dekhna|देखना) (band|बंद) (karo|करो)[.!]*$"),
+        ("vision.on", @"^(live vision|vision)( mode)?( on| chalu| start| active)?( karo| kar do| kar| do| please)?[.!]*$|^(screen|स्क्रीन) (dekhte raho|dekho|watch karo|देखते रहो|देखो)( please)?[.!]*$|^(keep )?(watch(ing)? (the |my )?screen|dekhte raho)[.!]*$"),
         ("settings.open", @"^(open |show |go to )?(your |itachi('s)? |the )?(settings|preferences|options|control cent(er|re))( menu| window| page)?( kholo| khol do| lao| dikhao)?[.!]*$|^(settings|सेटिंग्स?|सेटिंग)( menu| मेनू)? (kholo|khol do|lao|dikhao|खोलो|खोल दो|लाओ|दिखाओ)[.!]*$|^(menu|मेनू) (kholo|khol do|lao|खोलो|लाओ)[.!]*$"),
         ("stop", @"^(stop[.,]? stop.{0,12}|stop talking|stop|stop it|stop everything|abort|freeze|ruko|ruk jao|ruk ja|bas|bas karo|रुको|रुक जाओ|बस|बस करो)[.!]*$"),
         ("resume", @"^(resume|you can continue|start working again|phir se shuru karo)[.!]*$"),

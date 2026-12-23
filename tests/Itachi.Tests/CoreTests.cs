@@ -100,6 +100,17 @@ public class GuardianTests
         Assert.Throws<ArgumentException>(() => r.Guardian.SetGrant("mail.send", "*", "always", Origin.Owner));
     }
 
+    [Fact] public void Full_permission_runs_the_owners_orders_with_no_card_but_never_opens_the_three_closed_doors()
+    {
+        using var r = new Rig(); // full permission is on by default
+        foreach (var c in Capabilities.All.Values.Where(c => !c.OwnerOnly && !c.Confirm))
+            Assert.Equal(Verdict.Allow, r.Guardian.Evaluate(Ask(c.Id, Origin.Model)).Verdict);
+        Assert.Equal(Verdict.Ask, r.Guardian.Evaluate(Ask("power.off", Origin.Model)).Verdict); // switching the PC off still asks
+        Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(Ask("command.run", Origin.External)).Verdict); // outside content never orders
+        r.Guardian.SetGrant("command.run", "*", "never", Origin.Owner);
+        Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(Ask("command.run", Origin.Model)).Verdict); // a Never the owner set stays off
+    }
+
     [Fact] public void Nobody_but_the_owner_can_grant_approve_resume_or_change_settings()
     {
         using var r = new Rig();
@@ -128,7 +139,7 @@ public class GuardianTests
 
     [Fact] public void Standing_permission_is_scoped_and_does_not_cover_tainted_plans()
     {
-        using var r = new Rig(); r.Guardian.SetGrant("tab.close", "netflix.com", "always", Origin.Owner);
+        using var r = new Rig(); r.Settings.Set("permission.full", "false", Origin.Owner); r.Guardian.SetGrant("tab.close", "netflix.com", "always", Origin.Owner);
         Assert.Equal(Verdict.Allow, r.Guardian.Evaluate(Ask("tab.close", Origin.System, new { host = "netflix.com" })).Verdict);
         Assert.Equal(Verdict.Ask, r.Guardian.Evaluate(Ask("tab.close", Origin.System, new { host = "docs.google.com" })).Verdict);
         Assert.Equal(Verdict.Ask, r.Guardian.Evaluate(Ask("tab.close", Origin.Model, new { host = "netflix.com" }, tainted: true)).Verdict);

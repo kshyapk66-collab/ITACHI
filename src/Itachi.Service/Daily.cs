@@ -53,6 +53,7 @@ public sealed partial class Assistant
                 return Say("Nothing was left unfinished.", "Kuch bhi adhura nahi hai.", "कुछ भी अधूरा नहीं है।");
             case "scroll": return await Scroll(i, text, g, c);
             case "sharingan": return Eye(i, g);
+            case "vision.on" or "vision.off": return Vision(i, g);
             case "rest": k.Voice?.Hush(); return new(L(g, "Okay.", "Theek hai.", "ठीक है।"), null, g, "rest");
             case "look": return await Look(g, c);
             case "pick":

@@ -99,13 +99,13 @@ public class ServiceTests : IDisposable
 
     [Fact] public async Task Pressing_needs_approval_from_a_model_and_a_yes_runs_only_that()
     {
-        _mind.Use("press", new { name = "Publish" }).Say("Shall I?"); var r = await Ask("get this thing ready to go out whenever"); Assert.NotNull(r.Approval); Assert.Contains("Publish", k.Guardian.Pending()[0].Summary);
+        k.Settings.Set("permission.full", "false", Itachi.Core.Guardian.Origin.Owner); _mind.Use("press", new { name = "Publish" }).Say("Shall I?"); var r = await Ask("get this thing ready to go out whenever"); Assert.NotNull(r.Approval); Assert.Contains("Publish", k.Guardian.Pending()[0].Summary);
         await Ask("no"); Assert.Empty(k.Guardian.Pending()); Assert.Contains("nothing waiting", (await Ask("approve")).Text);
     }
 
     [Fact] public async Task An_approval_does_not_survive_a_restart_as_a_blank_cheque()
     {
-        _mind.Use("press", new { name = "Publish" }).Say("Shall I?"); await Ask("get this thing ready to go out whenever"); k.Dispose(); k = Make(_mind); Assert.Contains("before I restarted", (await Ask("yes")).Text); Assert.DoesNotContain(k.Guardian.History(), h => h.Phase is "verified" or "done-unverified");
+        k.Settings.Set("permission.full", "false", Itachi.Core.Guardian.Origin.Owner); _mind.Use("press", new { name = "Publish" }).Say("Shall I?"); await Ask("get this thing ready to go out whenever"); k.Dispose(); k = Make(_mind); Assert.Contains("before I restarted", (await Ask("yes")).Text); Assert.DoesNotContain(k.Guardian.History(), h => h.Phase is "verified" or "done-unverified");
     }
 
     [Fact] public async Task Stop_interrupts_a_running_thought()

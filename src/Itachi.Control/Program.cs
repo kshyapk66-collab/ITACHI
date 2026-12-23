@@ -75,9 +75,10 @@ sealed partial class Window_ : Window
 
     async Task Permissions()
     {
-        Put(Row("How much I may do alone", "Observer suggests and never acts. Balanced does what can be undone and asks for the rest. Autonomous also clicks and types in apps you have allowed.", Pick("Autonomy", [("observer", "Observer"), ("balanced", "Balanced"), ("autonomous", "Autonomous")], V("autonomy", "balanced"), Keep("autonomy"))));
+        Put(Row("Full permission", "On: your order runs at once with no approval card - typing, clicking, files, commands, downloads, apps. Three things stay closed even then: orders inside pages, mail or screenshots never act, anything you set to Never below stays off, and switching the PC off still asks. Turn this off to go back to approval cards.", Switch("Full permission", V("permission.full", "true") is "true" or "1" or "on", Keep("permission.full"))));
+        Put(Row("How much I may do alone", "Observer suggests and never acts. Balanced does what can be undone and asks for the rest. Autonomous also clicks and types in apps you have allowed. This applies when Full permission is off.", Pick("Autonomy", [("observer", "Observer"), ("balanced", "Balanced"), ("autonomous", "Autonomous")], V("autonomy", "balanced"), Keep("autonomy"))));
         var caps = await Call("capabilities"); var grants = (await Call("grants")).EnumerateArray().ToList();
-        foreach (var (risk, head, about) in new[] { ("reversible", "Can be undone", ""), ("consequential", "Changes something outside", ""), ("irreversible", "Can't be undone", "These always ask, whatever is set above.") })
+        foreach (var (risk, head, about) in new[] { ("reversible", "Can be undone", ""), ("consequential", "Changes something outside", ""), ("irreversible", "Can't be undone", "These ask every time when Full permission is off.") })
         {
             Put(Head(head)); if (about.Length > 0) Put(Text(about, 15, Mist)); foreach (var c in caps.EnumerateArray().Where(c => c.Str("risk") == risk && c.Bool("ownerOnly") != true))
             {

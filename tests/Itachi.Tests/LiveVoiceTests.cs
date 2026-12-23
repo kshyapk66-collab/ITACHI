@@ -153,6 +153,6 @@ public class LiveVoiceTests : IDisposable
 
     [Fact] public async Task A_voice_yes_cannot_approve_something_irreversible()
     {
-        await k.Assistant.Act("mail.send", new { to = "a@b.c" }, "Send the reply", "t", _ => Task.FromResult(new Outcome(true, "sent", true)), "en", Origin.Model); Assert.Contains("on screen", (await k.Assistant.Ask("approve", "voice", false)).Text); Assert.Single(k.Guardian.Pending()); Assert.Equal("sent", (await k.Assistant.Ask("approve", "typed", false)).Text);
+        k.Settings.Set("permission.full", "false", Origin.Owner); await k.Assistant.Act("mail.send", new { to = "a@b.c" }, "Send the reply", "t", _ => Task.FromResult(new Outcome(true, "sent", true)), "en", Origin.Model); Assert.Contains("on screen", (await k.Assistant.Ask("approve", "voice", false)).Text); Assert.Single(k.Guardian.Pending()); Assert.Equal("sent", (await k.Assistant.Ask("approve", "typed", false)).Text);
     }
 }

@@ -33,8 +33,9 @@ public sealed class Oculus(Engine e)
         if (_boot >= 0) { _boot = (float)(BootClock?.Invoke() ?? _boot + dt); if (_boot >= Cue.Ignite) { _ign.To = 1; Fire("ignite"); } if (_boot >= Cue.Travel) Fire("travel"); if (_boot >= Cue.Dock) { _boot = -1; Built = true; Fire("ready"); } }
         if (_deep >= 0) { _deep = (float)(DeepClock?.Invoke() ?? _deep + dt); if (_deep >= Cue.Peak) Fire("deep"); if (_deep >= Cue.DeepEnd) { _deep = Cue.DeepEnd; DeepClock = null; Fire("set"); } }
         if (_relax >= 0 && (_relax += dt) > Cue.RelaxEnd) _relax = -1;
-        var live = State != State.Ambient || Deep && !Parked || Hud; if (!Still && live) { _turn += dt * ((Deep ? .35f : .05f + .25f * _work.V) + Level * _voice.V * 1.5f); _run += dt * (.35f + .25f * _work.V); } // the wheel turns with the voice: louder, faster
-        return _boot >= 0 || Changing || _relax >= 0 || live && !Still || live || !(X.Still && Y.Still && R.Still && _pupil.Still && _voice.Still && _ign.Still && _work.Still && _look.Still && _lookY.Still);
+        var live = State != State.Ambient || Deep && !Parked || Hud; var small = R.V < 40; // the resting eye in the corner keeps turning too, faster so the turn reads at that size
+        if (!Still && (live || small && Built)) { _turn += dt * ((Deep ? .35f : .05f + .25f * _work.V) * (small ? 1.6f : 1) + Level * _voice.V * 1.5f); if (live) _run += dt * (.35f + .25f * _work.V); } // the wheel turns with the voice: louder, faster
+        return _boot >= 0 || Changing || _relax >= 0 || live && !Still || live || small && Built && !Still || !(X.Still && Y.Still && R.Still && _pupil.Still && _voice.Still && _ign.Still && _work.Still && _look.Still && _lookY.Still);
     }
 
     public (float X, float Y) Gaze => (_look.V * .36f, _lookY.V * .30f); public float Turn => _turn;

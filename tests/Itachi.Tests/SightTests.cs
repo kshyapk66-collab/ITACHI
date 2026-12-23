@@ -113,9 +113,16 @@ public class SightTests : IDisposable
 
     [Fact] public void The_owners_own_words_are_enough_and_never_more_than_the_owner_set()
     {
-        Decision D(bool named, bool tainted = true, string cap = "input.act") => k.Guardian.Evaluate(new(cap, new { app = "Google Chrome", press = "OPEN Skydive" }, Origin.Model, "spoken", "Press", tainted, named));
+        k.Settings.Set("permission.full", "false", Origin.Owner); Decision D(bool named, bool tainted = true, string cap = "input.act") => k.Guardian.Evaluate(new(cap, new { app = "Google Chrome", press = "OPEN Skydive" }, Origin.Model, "spoken", "Press", tainted, named));
         Assert.Equal(Verdict.Allow, D(true).Verdict); Assert.Equal(Verdict.Ask, D(false).Verdict); Assert.Equal(Verdict.Allow, D(true, cap: "window.close").Verdict); Assert.Equal(Verdict.Ask, D(false, cap: "window.close").Verdict); Assert.Equal(Verdict.Ask, D(true, cap: "mail.send").Verdict); Assert.Equal(Verdict.Allow, D(false, cap: "view.scroll").Verdict);
         k.Guardian.SetGrant("input.act", "google chrome", "never", Origin.Owner); Assert.Equal(Verdict.Deny, D(true).Verdict); k.Guardian.EmergencyStop("test"); Assert.Equal(Verdict.Deny, D(true, cap: "view.scroll").Verdict);
+    }
+
+    [Fact] public void Live_vision_orders_are_understood()
+    {
+        Assert.Equal("vision.on", Router.Read("live vision on karo")?.Name); Assert.Equal("vision.on", Router.Read("screen dekhte raho")?.Name);
+        Assert.Equal("vision.on", Router.Read("live vision")?.Name); Assert.Equal("vision.off", Router.Read("live vision band karo")?.Name);
+        Assert.Equal("vision.off", Router.Read("screen dekhna band karo")?.Name); Assert.NotEqual("vision.on", Router.Read("what is live vision")?.Name);
     }
 
     [Fact] public void Ordering_writing_is_told_apart_from_talking()

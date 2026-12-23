@@ -9,7 +9,7 @@ public enum Autonomy { Observer, Balanced, Autonomous }
 
 /// <param name="Scoped">The argument a standing grant may be narrowed to, e.g. the app or site.</param>
 public sealed record Capability(string Id, Risk Risk, string What, bool OwnerOnly = false, string? Scoped = null, bool Confirm = false);
-public sealed record ActionRequest(string Capability, object Args, Origin Origin, string Trigger, string Objective, bool Tainted = false, bool Named = false);
+public sealed record ActionRequest(string Capability, object Args, Origin Origin, string Trigger, string Objective, bool Tainted = false, bool Named = false, bool Foreign = false);
 public sealed record Decision(Verdict Verdict, string Reason, string? ApprovalId = null);
 public sealed record Approval(string Id, string Capability, string Args, string Summary, string Reason, Origin Origin, string Status, DateTimeOffset Created, DateTimeOffset Expires);
 public sealed record LedgerEntry(long Seq, string Action, DateTimeOffset At, string Phase, string Capability, Origin Origin, string Trigger, string Objective, JsonElement Detail, string Hash);
@@ -45,6 +45,8 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
     volatile bool _halted;
 
     public Autonomy Mode => Enum.TryParse<Autonomy>(settings.Get("autonomy"), true, out var m) ? m : Autonomy.Balanced;
+    /// <summary>Full permission (owner's order, on by default): the owner's own orders run with no approval card - type, press, write files, run commands, download, open apps. It never opens three things: outside content still cannot order anything, a capability the owner switched to "never" stays off, and switching the PC off still asks. Wipe/shutdown commands and secret files are refused in the tools themselves.</summary>
+    public bool Full => settings.Flag("permission.full", true);
     public bool Halted => _halted;
     /// <summary>Cancelled by the emergency stop. Every running action must observe it.</summary>
     public CancellationToken Stop => _stop.Token;
@@ -82,8 +84,10 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
 
         var grant = Grant(cap, args);
         if (grant == "never") return new(Verdict.Deny, "You've switched off my permission for this in settings.");
-        if (cap.Risk == Risk.Irreversible) return new(Verdict.Ask, "This can't be undone, so it needs your approval every time.");
         if (cap.Confirm) return new(Verdict.Ask, "This interrupts everything you have open, so I always check first.");
+        // Full permission: the owner's order is the approval, so no card for anything - not even what can't be undone.
+        if (Full && !r.Foreign) return new(Verdict.Allow, "Full permission is on, so your order runs at once."); // a plan shaped by mail or a page still asks: that is not the owner ordering
+        if (cap.Risk == Risk.Irreversible) return new(Verdict.Ask, "This can't be undone, so it needs your approval every time.");
         // Set by code that compared the request with the owner's own words, never by a model. It covers one ordinary press, or writing a file the owner ordered built, not anything weighty.
         if (r.Named && cap.Id is ("input.act" or "window.close" or "tab.close" or "files.write") && r.Origin == Origin.Model && Mode != Autonomy.Observer) return new(Verdict.Allow, "You asked for this in your own words.");
         // Once outside content has shaped the plan, standing permission isn't enough.

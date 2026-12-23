@@ -101,10 +101,14 @@ public static class Ocr
     }
 
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
-    /// <summary>Saves the main screen as a picture. It never replaces a file.</summary>
-    public static async Task Save(string path)
+    public static (int W, int H) Screen => (GetSystemMetrics(0), GetSystemMetrics(1));
+    /// <summary>Saves the main screen as a picture, full resolution, lossless PNG so text stays readable. It never replaces a file.</summary>
+    public static Task Save(string path) => SaveRegion(path, 0, 0, Screen.W, Screen.H);
+    /// <summary>Saves one part of the screen at full resolution - the zoom for when small text must be read exactly.</summary>
+    public static async Task SaveRegion(string path, int x, int y, int w, int h)
     {
-        int w = GetSystemMetrics(0), h = GetSystemMetrics(1); using var bmp = SoftwareBitmap.CreateCopyFromBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(Grab(0, 0, w, h)), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Ignore);
+        var (sw, sh) = Screen; x = Math.Clamp(x, 0, Math.Max(0, sw - 8)); y = Math.Clamp(y, 0, Math.Max(0, sh - 8)); w = Math.Clamp(w, 8, sw - x); h = Math.Clamp(h, 8, sh - y);
+        using var bmp = SoftwareBitmap.CreateCopyFromBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(Grab(x, y, w, h)), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Ignore);
         await using var f = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite); var e = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, f.AsRandomAccessStream()); e.SetSoftwareBitmap(bmp); await e.FlushAsync();
     }
 
