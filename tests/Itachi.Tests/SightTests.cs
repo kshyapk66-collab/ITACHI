@@ -21,7 +21,7 @@ public class SightTests : IDisposable
     [InlineData("Itachi, turn on your Mangekyou Sharingan", true)]
     [InlineData("Mangekyou Sharingan mode on", true)]
     [InlineData("mangekyo sharingan", true)]
-    [InlineData("Sharingan", true)] [InlineData("deep focus on", true)] [InlineData("turn off deep focus", false)] [InlineData("deep focus mode off", false)] [InlineData("I need deep focus music", null)]
+    [InlineData("god eye mode active karo", true)] [InlineData("god eye on karo", true)] [InlineData("Sharingan", true)] [InlineData("deep focus on", true)] [InlineData("turn off deep focus", false)] [InlineData("deep focus mode off", false)] [InlineData("I need deep focus music", null)]
     [InlineData("activate sharingan", true)]
     [InlineData("sharingan mode on karo", true)]
     [InlineData("apna mangekyu sharingan chalu kar", true)]
@@ -120,7 +120,7 @@ public class SightTests : IDisposable
 
     [Fact] public void Ordering_writing_is_told_apart_from_talking()
     {
-        Assert.True(Onscreen.TypingWanted("Muse AI me prompt likh do")); Assert.True(Onscreen.TypingWanted("Notepad me ye daal do")); Assert.True(Onscreen.TypingWanted("write a prompt in Notepad")); Assert.True(Onscreen.TypingWanted("मूस एआई में लिख दो"));
+        Assert.True(Onscreen.TypingWanted("ek bacche ke liye story likho notepad main")); Assert.True(Onscreen.TypingWanted("Muse AI me prompt likh do")); Assert.True(Onscreen.TypingWanted("Notepad me ye daal do")); Assert.True(Onscreen.TypingWanted("write a prompt in Notepad")); Assert.True(Onscreen.TypingWanted("मूस एआई में लिख दो"));
         Assert.False(Onscreen.TypingWanted("what is a prompt")); Assert.False(Onscreen.TypingWanted("summarise the newest mail for me")); Assert.False(Onscreen.TypingWanted("don't write anything"));
     }
 

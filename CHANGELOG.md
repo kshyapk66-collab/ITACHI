@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## 1.0.0, December 2026
 
-Typing fix, a visibly turning eye, coding abilities, REA reverse engineering, and video editing. The name and design are unchanged.
+Typing fix (write-in-an-app orders now always act: compose, open the app, type it in - never "no access"), god eye mode words switch the eye on, settings menu words open settings, a visibly turning eye, coding abilities, REA reverse engineering, and video editing. The name and design are unchanged.
 
 - A prompt the model composes can now be typed on the owner's word ("Muse AI me prompt likh do"): before, typing only counted as ordered when the words matched the owner's sentence, so every prompt stopped at approval and nothing was written anywhere.
 - Typing into another app now clicks inside the field first (UI Automation focus alone gave no caret in browsers/Electron/WinUI apps), finds the prompt/message box when its name differs, releases held hotkey modifiers, sends text in smaller batches with Shift+Enter for new lines (never a send), verifies the field afterwards, and reports failure honestly instead of claiming success.
