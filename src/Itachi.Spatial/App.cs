@@ -140,7 +140,7 @@ public sealed partial class App : IDisposable
     // ---- the loop ----
     void Loop()
     {
-        var last = Stopwatch.GetTimestamp(); bool slept = true;
+        var last = Stopwatch.GetTimestamp(); bool slept = true; var hz = 60; var hzAt = 0L;
         while (!_stop)
         {
             Volatile.Write(ref _drawBeat, Stopwatch.GetTimestamp()); while (_draw.TryDequeue(out var a)) { try { a(); } catch (Exception e) { Log.Error("event", e); } }
@@ -149,6 +149,8 @@ public sealed partial class App : IDisposable
             var moving = Step(dt);
             if (_hidden) { _e.Begin(); _e.End(1); slept = true; _wake.WaitOne(1000); continue; }
             Picture(); _e.End(1);
+            // Frame pacing: smooth at the display's own refresh, capped at 120fps so a 144/240Hz screen does not burn CPU for nothing. Present already waits for vsync; this only trims the excess.
+            if (moving) { if (t - hzAt > Stopwatch.Frequency * 2) { hz = Native.RefreshHz(); hzAt = t; } var frame = 1.0 / Math.Min(hz, 120); var spent = (Stopwatch.GetTimestamp() - t) / (double)Stopwatch.Frequency; if (spent < frame) _wake.WaitOne(TimeSpan.FromSeconds(frame - spent)); }
             // Nothing is redrawn while nothing changes; the last picture simply stays.
             if (!moving && _draw.IsEmpty) { slept = true; _wake.WaitOne(_askBy > 0 || _panels.Any(p => p.Until < double.MaxValue) || _capTill > 0 ? 250 : 5000); } else slept = false;
         }

@@ -114,7 +114,7 @@ public sealed partial class App
             m = true; if (Of("steps") is not Steps { Leaving: < 0 } s) { _demoSteps = 0; _mark = null; _cursor = _cursorTo = null; }
             else if (_now > _demoAt) { s.At++; _demoSteps--; _demoAt = _now + 1.2; if (_demoSteps == 0) { _s.Play("done"); _mark = null; _cursor = _cursorTo = null; s.Until = _now + 6; } else { _s.Play("tick"); Demonstrate(s.At); } }
         }
-        if (_cursorTo is { } to) { _cursorT += dt; var q = Mo.Ease(_cursorT / .7f); _cursor = Vector2.Lerp(_cursorFrom, to, q) + new Vector2(0, -28 * MathF.Sin(q * MathF.PI)); m = true; if (_cursorT >= .7f) _cursorTo = null; }
+        if (_cursorTo is { } to) { var span = Math.Clamp(Vector2.Distance(_cursorFrom, to) / 2600f, .26f, .62f); _cursorT += dt; var q = Mo.Ease(_cursorT / span); _cursor = Vector2.Lerp(_cursorFrom, to, q) + new Vector2(0, -28 * MathF.Sin(q * MathF.PI)); m = true; if (_cursorT >= span) { _cursor = to; _cursorTo = null; } } // eased travel, timed by distance, smooth at any frame rate up to 120fps
         if (_cursor != null || _mark != null || _leaveAt > 0) { m = true; _wheelAge += dt; if (_leaveAt > 0 && _now > _leaveAt) { _leaveAt = 0; _mark = null; _cursor = _cursorTo = null; _wheel = 0; } }
         if (_held) { if (_eye.State != State.Ambient || _eye.Changing) _heldAt = _now; var was = _eye.Parked; _eye.Parked = _now - _heldAt > 20; var rest = Resting; if (rest != _rested) { _rested = rest; Home(); m = true; } m |= was != _eye.Parked || !rest; } else _eye.Parked = _rested = false;
         if (_press >= 0) { m = true; if ((_press += dt) > .5f) _press = -1; }

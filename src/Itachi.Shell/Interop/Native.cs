@@ -73,6 +73,9 @@ public static partial class Native
     [DllImport("user32.dll")] public static extern short GetKeyState(int vk);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetMonitorInfoW")] public static extern bool GetMonitorInfo(nint m, ref MONITORINFO i);
     [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(nint m, int type, out uint x, out uint y);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "EnumDisplaySettingsW")] static extern bool EnumDisplaySettings(string? device, int mode, byte[] devmode);
+    /// <summary>The primary display's refresh rate in Hz (60, 120, 144...), or 60 when Windows won't say.</summary>
+    public static int RefreshHz() { var dm = new byte[220]; BitConverter.TryWriteBytes(dm.AsSpan(68), (ushort)220); return EnumDisplaySettings(null, -1, dm) ? Math.Clamp(BitConverter.ToInt32(dm, 172), 30, 360) : 60; }
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(nint h, int attr, ref int v, int size);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern nint GetModuleHandle(string? n);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SystemParametersInfoW")] public static extern bool SystemParametersInfo(uint a, uint p, out int v, uint f);
