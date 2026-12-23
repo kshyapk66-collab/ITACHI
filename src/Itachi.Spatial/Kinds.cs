@@ -206,6 +206,7 @@ public sealed class Review(Engine e, Words w, Func<string, bool> on) : Panel(e, 
 {
     public override string Id => "review"; public override string Name => "Controls"; public string[] Sounds = []; public string Playing = "";
     (string Group, (string Id, string Label)[] B, int Cols)[] Groups => [
+        ("Settings", [("settings", "Open Settings - API key, voice, permission")], 1),
         ("Show a window", [("show.today", "Today"), ("show.knowledge", "Knowledge"), ("show.steps", "Task"), ("show.research", "Research"), ("show.system", "System"), ("clear", "Close all")], 6),
         ("Preview its states", [("boot", "Startup"), ("listen", "Listening"), ("speak", "Speaking"), ("work", "Working"), ("deep", E.Original ? "Deep focus" : "Sharingan")], 5),
         ("Typography", [("type.0", "A  Futuristic"), ("type.1", "B  Cinematic"), ("type.2", "C  Optical")], 3),
