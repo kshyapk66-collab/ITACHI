@@ -25,7 +25,7 @@ public sealed partial class App : IDisposable
 
     readonly Gpu _gpu = new(); readonly OverlayWindow _hub, _canvas; readonly ConcurrentQueue<Action> _ui = new(), _draw = new(); readonly AutoResetEvent _wake = new(false);
     readonly Thread _thread; readonly PipeClient _core = new(); volatile bool _stop; readonly RECT _work; readonly int _w, _h; readonly bool _live; volatile bool _unseen, _rest;
-    long _uiBeat = Stopwatch.GetTimestamp(), _drawBeat = Stopwatch.GetTimestamp(); readonly Dictionary<string, OverlayWindow> _touch = [];
+    OverlayWindow? _eyeTouch; bool _eyeTouchOn; long _uiBeat = Stopwatch.GetTimestamp(), _drawBeat = Stopwatch.GetTimestamp(); readonly Dictionary<string, OverlayWindow> _touch = [];
 
     // ---- everything below belongs to the render thread ----
     Engine _e = null!; Words _t = null!; Score _s = null!; Oculus _eye = null!;
@@ -51,8 +51,8 @@ public sealed partial class App : IDisposable
         }) { IsBackground = true, Name = "render", Priority = ThreadPriority.AboveNormal };
         _thread.Start(); ready.Wait(); if (_eye == null) throw new InvalidOperationException("The graphics device could not be started.");
         _e.Attach(_gpu, _canvas.Root); _unseen = args.Contains("--unseen"); _rest = args.Contains("--rest"); if (!_unseen) _canvas.Show(); Native.SetTimer(_hub.Handle, 1, 1000, 0);
-        if (!_unseen) foreach (var (id, vk, name) in Keys) Log.Info($"Ctrl+Alt+{name} {(Native.RegisterHotKey(_hub.Handle, id, 0x4003, vk) ? "registered" : "is taken by another application")}");
-        if (!_unseen) TypeHotkey();
+        if (!_unseen) foreach (var (id, vk, name) in Keys) { var ok = Native.RegisterHotKey(_hub.Handle, id, 0x4003, vk); Log.Info($"Ctrl+Alt+{name} {(ok ? "registered" : "is taken by another application")}"); if (!ok && name == "H" && Native.RegisterHotKey(_hub.Handle, 9, 0x4003, 'M')) Log.Info("the cockpit is also on Ctrl+Alt+M"); }
+        if (!_unseen) { TypeHotkey(); EyeTouch(); }
         _core.Connected += on => Draw(() => { _online = on; if (on) _ = Hello(); else { _mic = false; _eye.Set(State.Ambient); _held = false; _eye.Relax(); Home(); } });
         _core.Event += (n, d) => { var c = d.ValueKind == JsonValueKind.Undefined ? d : d.Clone(); Draw(() => Event(n, c)); };
         _ = Task.Run(Commands); _ = Task.Run(Senses); if (_live) _ = _core.Stay(StartCore);
@@ -61,6 +61,18 @@ public sealed partial class App : IDisposable
 
     static readonly (int Id, uint Vk, string Name)[] Keys = [(1, 'V', "V"), (2, 'X', "X"), (3, 'P', "P"), (4, 'Y', "Y"), (5, 'N', "N"), (6, 'H', "H")];
     void TypeHotkey() { if (Native.RegisterHotKey(_hub.Handle, 7, 0x4003, 0x20)) Log.Info("Ctrl+Alt+Space registered"); else if (Native.RegisterHotKey(_hub.Handle, 8, 0x4003, 'I')) { Draw(() => _typeKey = "Ctrl+Alt+I"); Log.Info("Ctrl+Alt+Space is taken by another application, so typing is on Ctrl+Alt+I"); } else { Draw(() => _typeKey = "Type"); Log.Info("no key is free for typing"); } }
+    /// <summary>The small eye in the corner is a button: one click opens the cockpit, the same menu Ctrl+Alt+H opens.</summary>
+    void EyeTouch()
+    {
+        var (x, y, _) = Rest; Ui(() =>
+        {
+            var t = _eyeTouch = new OverlayWindow(_gpu, "ITACHI eye", (int)x - 36, (int)y - 36, 72, 72, false); var c = _gpu.Compositor; var f = c.CreateSpriteVisual(); f.RelativeSizeAdjustment = Vector2.One; f.Brush = c.CreateColorBrush(Windows.UI.Color.FromArgb(2, 255, 255, 255)); t.Root.Children.InsertAtTop(f);
+            t.OnMessage = (m, wp, lp) => m switch { Native.WM_SETCURSOR => Hand(), Native.WM_LBUTTONDOWN => Click(), _ => null };
+            nint? Hand() { Native.SetCursor(Native.LoadCursor(0, 32649)); return 1; }
+            nint? Click() { var at = Stopwatch.GetTimestamp(); Draw(() => { if (!Late(at)) Act("keys", "hud"); }); return 0; }
+            t.Show();
+        });
+    }
     void Ui(Action a) { _ui.Enqueue(a); Native.PostMessage(_hub.Handle, Native.WM_APP, 0, 0); }
     void Draw(Action a) { _draw.Enqueue(a); _wake.Set(); }
 
@@ -82,15 +94,15 @@ public sealed partial class App : IDisposable
         try
         {
             var r = await _core.Call("hello", new { role = "shell", pid = Environment.ProcessId, first = false, windows = new[] { (long)_canvas.Handle } }); var set = await _core.Call("settings");
-            Draw(() => { if (r.Bool("mute") == true) _s.Muted = true; _wakeOn = Flag(set, "voice.wake"); _e.Original = r.Str("eye") == "original"; _vision = r.Bool("livevision") == true; if (r.Bool("sharingan") == true && !_held) { _held = true; _heldAt = _now - 60; _eye.Deepen(null); Home(); } _told = -2; TellPanels(); _ = Links(); Log.Info($"core connected, wake word {(_wakeOn ? "on" : "off")}"); });
+            Draw(() => { if (r.Bool("mute") == true) _s.Muted = true; _wakeOn = Flag(set, "voice.wake", true); _e.Original = r.Str("eye") == "original"; _vision = r.Bool("livevision") == true; if (r.Bool("sharingan") == true && !_held) { _held = true; _heldAt = _now - 60; _eye.Deepen(null); Home(); } _told = -2; TellPanels(); _ = Links(); Log.Info($"core connected, wake word {(_wakeOn ? "on" : "off")}"); });
         }
         catch (Exception e) { Log.Error("hello", e); }
     }
-    static bool Flag(JsonElement s, string key)
+    static bool Flag(JsonElement s, string key, bool fallback = false)
     {
-        if (s.ValueKind == JsonValueKind.Object) return s.TryGetProperty(key, out var v) && v.ToString().ToLowerInvariant() is "true" or "1" or "on";
+        if (s.ValueKind == JsonValueKind.Object) return s.TryGetProperty(key, out var v) ? v.ToString().ToLowerInvariant() is "true" or "1" or "on" : fallback;
         if (s.ValueKind == JsonValueKind.Array) foreach (var x in s.EnumerateArray()) if (x.Str("key") == key) return x.Str("value") is "true" or "1" or "on";
-        return false;
+        return fallback;
     }
     async Task Send(string m, object? a = null) { try { await _core.Call(m, a); } catch (Exception e) { Log.Error(m, e); } }
 
@@ -171,6 +183,7 @@ public sealed partial class App : IDisposable
             if (p.Gone) { _panels.RemoveAt(i); Untouch(p.Id); Rects(); Home(); m = true; }
         }
         _bar.Step(dt); m |= !_bar.Still; StepHud(dt); m |= !_pit.In.Still; if (!_unseen && _gaze == null && (_eye.Hud || _eye.State != State.Ambient || _eye.Deep && !_eye.Parked) && Native.GetCursorPos(out var cur)) _eye.Look((cur.X - _eye.X.V) / 620f, (cur.Y - _eye.Y.V) / 420f);
+        var eyeBtn = !_hud && !_typing && _eye.R.V < 40 && _eye.State == State.Ambient; if (eyeBtn != _eyeTouchOn) { _eyeTouchOn = eyeBtn; Ui(() => { if (_eyeTouch != null) { if (eyeBtn) _eyeTouch.Show(); else _eyeTouch.Hide(); } }); }
         _cap.Step(dt); _micDot.To = _mic ? 1 : 0; _micDot.Step(dt); _visionDot.To = _vision ? 1 : 0; _visionDot.Step(dt); m |= !_visionDot.Still || _vision; _capAge += dt; m |= !_cap.Still || !_micDot.Still || _cap.To > 0 && _capAge < 1.2f;
         if (_capTill > 0 && _now > _capTill) { _capTill = 0; _cap.To = 0; Home(); m = true; }
         if (_speakTill > 0 && _now > _speakTill) { _speakTill = 0; _levelDemo = false; _eye.Set(State.Ambient); _cap.To = 0; Home(); m = true; }
@@ -314,7 +327,7 @@ public sealed partial class App : IDisposable
         {
             case Native.WM_APP: while (_ui.TryDequeue(out var a)) { try { a(); } catch (Exception e) { Log.Error("window", e); } } return 0;
             case Native.WM_APP + 1: Native.PostQuitMessage(1); return 0;
-            case Native.WM_HOTKEY: { var what = (int)w switch { 1 => "talk", 2 => "clear.all", 3 => "review", 4 => "approve", 5 => "decline", 6 => "hud", 7 or 8 => "type", _ => "stop" }; var at = Stopwatch.GetTimestamp(); Draw(() => { if (what == "stop" || !Late(at)) Act("keys", what); }); return 0; }
+            case Native.WM_HOTKEY: { var what = (int)w switch { 1 => "talk", 2 => "clear.all", 3 => "review", 4 => "approve", 5 => "decline", 6 or 9 => "hud", 7 or 8 => "type", _ => "stop" }; var at = Stopwatch.GetTimestamp(); Draw(() => { if (what == "stop" || !Late(at)) Act("keys", what); }); return 0; }
             case Native.WM_TIMER:
             {   // the old overlay once froze without leaving a trace; this one would say which half stopped
                 var t = Stopwatch.GetTimestamp(); var gap = (t - _uiBeat) / (double)Stopwatch.Frequency; _uiBeat = t; if (gap > 3) Log.Info($"window thread was silent for {gap:0.0} s");
@@ -331,7 +344,7 @@ public sealed partial class App : IDisposable
         using var one = new Mutex(true, @"Local\" + Control, out var mine); if (!mine) return Tell(["hud.on"]);
         using var app = new App(args); Program.StayLoaded(); while (Native.GetMessage(out var m, 0, 0, 0) > 0) { Native.TranslateMessage(ref m); Native.DispatchMessage(ref m); } return 0;
     }
-    public void Dispose() { _stop = true; _wake.Set(); _thread.Join(1500); _core.Dispose(); foreach (var t in _touch.Values) t.Dispose(); _line?.Dispose(); _canvas.Dispose(); _hub.Dispose(); _s?.Dispose(); }
+    public void Dispose() { _stop = true; _wake.Set(); _thread.Join(1500); _core.Dispose(); foreach (var t in _touch.Values) t.Dispose(); _eyeTouch?.Dispose(); _line?.Dispose(); _canvas.Dispose(); _hub.Dispose(); _s?.Dispose(); }
 }
 
 public static class Program

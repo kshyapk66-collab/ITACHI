@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## 1.0.0, December 2026
 
+- The small eye in the corner is now a button: one click opens the cockpit menu (Ctrl+Alt+H, or Ctrl+Alt+M if H is taken). Listening for "Itachi"/"Jarvis" is on by default and more sensitive, so a normal voice wakes it.
+
 Typing fix (write-in-an-app orders now always act: compose, open the app, type it in - never "no access"), god eye mode words switch the eye on, settings menu words open settings, a visibly turning eye, coding abilities, REA reverse engineering, and video editing. The name and design are unchanged.
 
 - A prompt the model composes can now be typed on the owner's word ("Muse AI me prompt likh do"): before, typing only counted as ordered when the words matched the owner's sentence, so every prompt stopped at approval and nothing was written anywhere.

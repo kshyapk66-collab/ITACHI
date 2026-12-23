@@ -44,7 +44,7 @@ public sealed class Conversation : IVoice, IDisposable
     // ------------------------------------------------------------ the microphone
 
     /// <summary>Opens the microphone only for the wake word, if the owner turned that on, or for a conversation.</summary>
-    public void Arm() { _wake = k.Settings.Flag("voice.wake"); try { if (_wake || _open && State is not (Talk.Off or Talk.Waiting)) Mic_(true); else Mic_(false); if (State is Talk.Off or Talk.Waiting) State = _wake ? Talk.Waiting : Talk.Off; } catch (Exception e) { Log.Error("wake", e); if (_wake) State = Talk.Waiting; } }
+    public void Arm() { _wake = k.Settings.Flag("voice.wake", true); // listening for the name is on unless the owner turned it off try { if (_wake || _open && State is not (Talk.Off or Talk.Waiting)) Mic_(true); else Mic_(false); if (State is Talk.Off or Talk.Waiting) State = _wake ? Talk.Waiting : Talk.Off; } catch (Exception e) { Log.Error("wake", e); if (_wake) State = Talk.Waiting; } }
 
     volatile bool _open; // the owner started a conversation. Without one, nothing ITACHI says by itself opens the microphone, however many things it says at once
     /// <summary>A USB or wireless microphone can drop out for a moment. If it should be open and isn't, it is opened again, at most every two seconds, so ITACHI never goes deaf without a word.</summary>
