@@ -32,6 +32,8 @@ public sealed partial class HandsService(IPointer? pointer = null)
     /// <summary>Programs whose job is guarding something. ITACHI points at them but never presses.</summary>
     static readonly string[] Protected = ["consent", "credentialuibroker", "logonui", "1password", "bitwarden", "keepass", "keepassxc", "windowssecurity", "sechealthui", "easyanticheat", "beservice", "vgtray", "lockapp"];
     static readonly SemaphoreSlim One = new(1);
+    /// <summary>Per-monitor DPI awareness, so rectangles, cursor and clicks all speak physical pixels at any display scaling.</summary>
+    public static void DpiAware() => Win.SetProcessDpiAwarenessContext(-4);
 
     static void Guard(nint h)
     {
@@ -129,6 +131,8 @@ public sealed partial class HandsService(IPointer? pointer = null)
             var seen = await Changed(own && t.Kind == "link" ? 10 : 14);
             // Some pages only answer a real click. Opening the same link again is harmless; pressing a button twice might not be.
             if (!seen && own && t.Kind is ("link" or "item") && Still(t) && await Click(t, c)) { how = "a click"; seen = await Changed(14); }
+            // Nothing changed at all, so the first try did not land: find it again fresh and click its exact centre once more.
+            if (!seen && await Task.Run(() => Again(t), c) is { } fresh && await Click(fresh, c)) { t = fresh; how = "a click, second try"; seen = await Changed(14); }
             pointer?.Clear();
             return new(true, seen ? $"Pressed {short_}." : $"I pressed {short_}, but I can't see that anything changed.", seen, new { t.Name, t.Kind, how, found = t.Method, at = new { x = t.Cx, y = t.Cy } });
         }
@@ -296,16 +300,46 @@ public sealed partial class HandsService(IPointer? pointer = null)
         return false;
     }
 
+    /// <summary>The real cursor goes to the element's exact centre first and is verified there - position, window on top, and the element under the point - before any click. If the centre is covered, nearby points inside the element are tried the same way. Nothing is clicked blind.</summary>
     static async Task<bool> Click(Target t, CancellationToken c)
     {
-        if (!await Desk.Focus(t.Window, c)) return false; var p = new Point { X = t.Cx, Y = t.Cy }; var free = false;
-        // Something small may lie over its middle while the rest of it can still be pressed.
-        foreach (var (fx, fy) in new[] { (.5, .5), (.25, .5), (.75, .5), (.12, .5), (.5, .25), (.5, .75) }) { p = new() { X = t.X + (int)(t.W * fx), Y = t.Y + (int)(t.H * fy) }; if (free = Win.GetAncestor(Win.WindowFromPoint(p), 2) == t.Window) break; }
-        if (!free) return false; // another window is on top there
-        Win.GetCursorPos(out var home); int vx = Win.GetSystemMetrics(76), vy = Win.GetSystemMetrics(77), vw = Win.GetSystemMetrics(78), vh = Win.GetSystemMetrics(79);
-        var m = new Win.MOUSEINPUT { X = (int)(((p.X - vx) * 65536L + vw / 2) / vw), Y = (int)(((p.Y - vy) * 65536L + vh / 2) / vh), Flags = 0xC001 };
-        Win.INPUT I(uint f) => new() { Type = 0, M = m with { Flags = f } };
-        Win.SendInput(3, [I(0xC001), I(0x0002), I(0x0004)], Marshal.SizeOf<Win.INPUT>()); await Task.Delay(50, c); Win.SetCursorPos(home.X, home.Y); return true;
+        if (!await Desk.Focus(t.Window, c)) return false;
+        Win.GetCursorPos(out var home);
+        try
+        {
+            foreach (var (fx, fy) in new[] { (.5, .5), (.25, .5), (.75, .5), (.12, .5), (.88, .5), (.5, .25), (.5, .75) })
+            {
+                var p = new Point { X = t.X + (int)(t.W * fx), Y = t.Y + (int)(t.H * fy) };
+                if (Win.GetAncestor(Win.WindowFromPoint(p), 2) != t.Window) continue; // another window is on top there
+                Win.SetCursorPos(p.X, p.Y); await Task.Delay(60, c);
+                Win.GetCursorPos(out var at); if (Math.Abs(at.X - p.X) > 2 || Math.Abs(at.Y - p.Y) > 2) continue; // the cursor did not land where it was sent
+                if (t.Element != null && !Under(p, t)) continue; // what is under the cursor is not the target
+                int vx = Win.GetSystemMetrics(76), vy = Win.GetSystemMetrics(77), vw = Win.GetSystemMetrics(78), vh = Win.GetSystemMetrics(79);
+                var m = new Win.MOUSEINPUT { X = (int)(((p.X - vx) * 65536L + vw / 2) / vw), Y = (int)(((p.Y - vy) * 65536L + vh / 2) / vh), Flags = 0xC001 };
+                Win.INPUT I(uint f) => new() { Type = 0, M = m with { Flags = f } };
+                if (Win.SendInput(3, [I(0xC001), I(0x0002), I(0x0004)], Marshal.SizeOf<Win.INPUT>()) != 3) return false;
+                await Task.Delay(50, c); return true;
+            }
+            return false;
+        }
+        finally { Win.SetCursorPos(home.X, home.Y); }
+    }
+    /// <summary>Is the target really the element under this point (or inside it)?</summary>
+    static bool Under(Point p, Target t)
+    {
+        try
+        {
+            var e = Uia.Auto.ElementFromPoint(new tagPOINT { x = p.X, y = p.Y }); if (e == null) return false;
+            for (int i = 0; i < 6 && e != null; i++)
+            {
+                var r = e.CurrentBoundingRectangle;
+                if (Math.Abs(r.left - t.X) < 6 && Math.Abs(r.top - t.Y) < 6 && e.CurrentName == t.Name) return true;
+                e = Uia.Auto.ControlViewWalker.GetParentElement(e);
+            }
+            var top = Uia.Auto.ElementFromPoint(new tagPOINT { x = p.X, y = p.Y });
+            return top != null && top.CurrentName == t.Name; // same name under the cursor: a child label of the target
+        }
+        catch (COMException) { return true; } // the point is inside the window; do not block on a flaky lookup
     }
 
     /// <summary>A cheap fingerprint of what a window shows, so "did it work?" has an answer.</summary>

@@ -11,6 +11,9 @@ namespace Itachi.Spatial;
 public sealed partial class App
 {
     Vector2? _gaze, _cursor, _cursorTo; Vector2 _cursorFrom; float _cursorT, _press = -1, _markAge; (float X, float Y, float W, float H, string? L)? _mark;
+    // Multi cursor: Windows has one real cursor, so the places ITACHI just worked keep small eye-style markers for a few seconds - timeline, preview, button - and the owner can see the whole job at once. Real clicks still happen one at a time, in order.
+    readonly List<(Vector2 At, double Born)> _ghosts = [];
+    void Ghost(Vector2 at) { _ghosts.RemoveAll(g => Vector2.Distance(g.At, at) < 26); _ghosts.Add((at, _now)); while (_ghosts.Count > 5) _ghosts.RemoveAt(0); }
 
     void Boot() { CloseAll(); Hud(false); _hidden = false; _greeted = false; _eye.X.Jump(_w / 2f); _eye.Y.Jump(_h * .45f); _eye.R.Jump(168); _eye.Look(0, 0); _eye.Boot(_still ? null : _s.Play("startup")); }
     void Reached(string what)
@@ -115,6 +118,7 @@ public sealed partial class App
         if (_cursor != null || _mark != null || _leaveAt > 0) { m = true; _wheelAge += dt; if (_leaveAt > 0 && _now > _leaveAt) { _leaveAt = 0; _mark = null; _cursor = _cursorTo = null; _wheel = 0; } }
         if (_held) { if (_eye.State != State.Ambient || _eye.Changing) _heldAt = _now; var was = _eye.Parked; _eye.Parked = _now - _heldAt > 20; var rest = Resting; if (rest != _rested) { _rested = rest; Home(); m = true; } m |= was != _eye.Parked || !rest; } else _eye.Parked = _rested = false;
         if (_press >= 0) { m = true; if ((_press += dt) > .5f) _press = -1; }
+        if (_ghosts.Count > 0) { m = true; _ghosts.RemoveAll(g => _now - g.Born > 6); }
         if (_mark != null) { _markAge += dt; m |= _markAge < .6f; }
         return m;
     }
@@ -149,6 +153,16 @@ public sealed partial class App
     }
     void Pointer()
     {
+        // The multi-cursor markers: small darts with rings, numbered in the order the work happened, fading after a few seconds.
+        for (int i = 0; i < _ghosts.Count; i++)
+        {
+            var g = _ghosts[i]; var age = (float)(_now - g.Born); var fade = Mo.Sat(1 - Math.Max(0, age - 4.5f) / 1.5f) * Mo.Out(age / .3f); if (fade <= .01f) continue;
+            var hue2 = Vector4.Lerp(Tone.Cyan, Tone.Crimson, _eye.Red); _e.Layer();
+            _e.Quad(Fx.Disc, g.At.X - 30, g.At.Y - 30, 60, 60, Tone.Black.Al(.30f * fade), new(18, 1, 0, 0), new(60, 0, 0, 0));
+            _e.Quad(Fx.Arc, g.At.X - 32, g.At.Y - 32, 64, 64, hue2.Al(.75f * fade), new(14, 2, (float)(_now % 100) * .3f + i, .7f), new(64, .8f, 0, 0));
+            _e.Put(Fx.Metal, _e.Shape("dart", Dart), Matrix4x4.CreateScale(.8f * fade) * Matrix4x4.CreateRotationY(.28f) * Matrix4x4.CreateTranslation(g.At.X, g.At.Y, -20), Vector4.Lerp(new(.30f, .66f, 1, 1), new(1, .22f, .20f, 1), _eye.Red).Al(fade), new(1, 1.1f, .25f, 0));
+            var b = _t.Set((i + 1).ToString(), Role.Label, 12, 40, 1); _e.Quad(Fx.Glass, g.At.X + 16, g.At.Y + 14, b.W + 14, 20, Tone.Ice.Al(fade), new(1, 0, .86f, 7), new(b.W + 14, 20, 1, 0)); _e.Quad(Fx.Text, g.At.X + 23 - Words.Pad, g.At.Y + 16 - Words.Pad, b.TexW, b.TexH, Tone.Ice.Al(fade), new(1, .4f, 0, 0), new(b.TexW, b.TexH, 0, 0), tex: b.View, z: -1);
+        }
         _e.Layer(); float away = _leaveAt > 0 ? Mo.Sat((float)(_leaveAt - _now) / .35f) : 1;
         if (_mark is { } k)
         {
@@ -211,9 +225,9 @@ public sealed partial class App
             case "sharingan": Sharingan(d.Bool("on") == true, d.Str("clip"), (float)(d.Num("gain") ?? .9)); break;
             case "pointer.scroll": _leaveAt = 0; _wheel = d.Bool("down") == true ? 1 : -1; _wheelAge = 0; break;
             case "pointer.move": if (_hud) Hud(false); _leaveAt = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new((float)d.Num("x")!, (float)d.Num("y")!); _cursorT = 0; break;
-            case "pointer.press": _press = 0; break;
-            case "pointer.mark": if (_hud) Hud(false); _leaveAt = 0; _markKind = d.Str("kind") ?? "box"; _mark = ((float)d.Num("x")!, (float)d.Num("y")!, (float)d.Num("w")!, (float)d.Num("h")!, d.Str("label")); _markAge = 0; break;
-            case "pointer.clear": if (d.Bool("now") == true) { _leaveAt = 0; _mark = null; _cursor = _cursorTo = null; } else if (_cursor != null || _mark != null) _leaveAt = _now + (_cursor != null ? 1.8 : Math.Max(.35, 1.0 - _markAge)); break; // it lingers a moment, so the owner sees where it worked
+            case "pointer.press": _press = 0; if (_cursor is { } pc) Ghost(pc); break;
+            case "pointer.mark": if (_hud) Hud(false); _leaveAt = 0; _markKind = d.Str("kind") ?? "box"; _mark = ((float)d.Num("x")!, (float)d.Num("y")!, (float)d.Num("w")!, (float)d.Num("h")!, d.Str("label")); _markAge = 0; Ghost(new(_mark.Value.X + _mark.Value.W / 2, _mark.Value.Y + _mark.Value.H / 2)); break;
+            case "pointer.clear": if (d.Bool("now") == true) { _leaveAt = 0; _mark = null; _cursor = _cursorTo = null; _ghosts.Clear(); } else if (_cursor != null || _mark != null) _leaveAt = _now + (_cursor != null ? 1.8 : Math.Max(.35, 1.0 - _markAge)); break; // it lingers a moment, so the owner sees where it worked
             // These wait their turn behind the window itself, which is read from disk first.
             case "guide.at" or "guide.rest" when !_inTurn: Disk(n, () => Draw(() => { _inTurn = true; try { Event(n, d); } finally { _inTurn = false; } })); break;
             case "guide.at": if (Of("guide") is GuidePanel { Leaving: < 0 } gp) { gp.Talking = true; var t0 = gp.Tab; gp.Go((int)(d.Num("tab") ?? 0), (int)(d.Num("card") ?? -1)); if (gp.Tab != t0) { _s.Play("tick", .6f); Touch(gp); Rects(); } Lead(); } break;

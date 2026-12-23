@@ -149,7 +149,7 @@ public sealed partial class Assistant
     async Task<string> SeeLocal(CancellationToken c)
     {
         var f = Desk.Front(); var (w, h) = Ocr.Screen;
-        var words = await Ocr.Read(new Box { Left = 0, Top = 0, Right = w, Bottom = h });
+        var words = await Ocr.Read(new Itachi.Hands.Box { Left = 0, Top = 0, Right = w, Bottom = h });
         var text = string.Join(" ", words.GroupBy(x => x.Line).Select(l => string.Join(" ", l.Select(x => x.Text))));
         if (text.Length > 900) text = text[..900] + "…";
         return $"Local reading (no cloud vision): {(f == null ? "no window in front" : Desk.Name(f) + " - " + f.Title)}. Text on screen: {(text.Length > 0 ? text : "none read")}";

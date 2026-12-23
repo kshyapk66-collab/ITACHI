@@ -16,6 +16,7 @@ public static class Program
         using var one = new Mutex(true, @"Local\ItachiCore-" + Peer.Name, out var mine); if (!mine) return 0;
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Info("FATAL " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("background", e.Exception); e.SetObserved(); };
         // Only the owner's own ITACHI may touch the PC's power. A trial copy runs on borrowed data or another pipe.
+        Itachi.Hands.HandsService.DpiAware(); // physical pixels everywhere, so the cursor lands exactly on the element at any display scaling
         Itachi.Hands.HandsService.InputArmed = true; Itachi.Hands.HandsService.PowerArmed = Environment.GetEnvironmentVariable("ITACHI_DATA") == null && Environment.GetEnvironmentVariable("ITACHI_PIPE") == null;
         try { var k = new Kernel(Paths.Data); if (Environment.GetEnvironmentVariable("ITACHI_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
     }
