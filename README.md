@@ -1,59 +1,67 @@
 <div align="center">
 
-# ITACHI
+# ITACHI 1.0.0
 
-**A personal AI assistant for Windows that you talk to or type to**
+**A Windows voice assistant you talk to in English, Hindi or Hinglish — it sees your screen, works your PC, writes code, and edits video inside your editor.**
 
-[![Release](https://img.shields.io/github/v/release/techgptoffical/ITACHI)](https://github.com/techgptoffical/ITACHI/releases/latest)
-[![Build](https://github.com/techgptoffical/ITACHI/actions/workflows/build.yml/badge.svg)](https://github.com/techgptoffical/ITACHI/actions/workflows/build.yml)
+[![Build](https://github.com/kshyapk66-collab/ITACHI/actions/workflows/build.yml/badge.svg)](https://github.com/kshyapk66-collab/ITACHI/actions/workflows/build.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-### [Download the installer](https://github.com/techgptoffical/ITACHI/releases/latest)
+![The ITACHI cockpit over the desktop](docs/images/cockpit.jpg)
 
-![The ITACHI cockpit, with demo data](docs/images/cockpit.jpg)
+*The glass cockpit: the red eye at the centre turns as you speak, faster the louder your voice.*
 
 </div>
 
-ITACHI plans your day, remembers what you tell it, explains things with pictures, finds and opens files and apps, can press buttons for you, and shows it all in a glass cockpit over your desktop.
+ITACHI lives on your desktop as a glass cockpit with a red Sharingan-style eye. Talk to it or type to it, and it does the work on your PC: opens apps, presses buttons, types for you, builds websites, reverse-engineers software, and edits your videos frame by frame inside CapCut, Premiere Pro, Filmora or DaVinci Resolve. It asks before anything that can't be undone.
 
-**Contents:** [What it does](#what-it-does) · [Install](#install) · [Give it an AI](#give-it-an-ai) · [Use it](#use-it) · [Privacy](#privacy) · [Build it yourself](#build-it-yourself) · [Known limits](#known-limits) · [Contributing](#contributing) · [Licence](#licence)
+**Contents:** [How it looks](#how-it-looks) · [What it does](#what-it-does) · [Run it](#run-it) · [Give it an AI](#give-it-an-ai) · [Use it](#use-it) · [Privacy](#privacy) · [Known limits](#known-limits) · [Licence](#licence)
 
-It is free and open source. You bring your own AI: an online service with your own key, or a model that runs on your graphics card.
+## How it looks
 
-> This is an early version made by one person with the help of AI. Expect rough edges.
+| Research, with its sources | Deep focus, the original golden eye |
+|---|---|
+| ![Research window with sources and pictures](docs/images/research.jpg) | ![Deep focus mode with the golden twelve-line eye](docs/images/deep-focus.jpg) |
+| Ask a question and ITACHI researches it, shows sources and pictures, and can walk you through it. | Prefer no anime eye? Settings → Behaviour switches to an original golden twelve-line pattern. |
+
+| First steps | The cockpit |
+|---|---|
+| ![The first settings page, asking for an AI key](docs/images/first-steps.jpg) | ![The ITACHI cockpit with tasks, memory and the eye](docs/images/cockpit.jpg) |
+| First run asks for one AI key, then ITACHI is ready to talk. | Tasks, memory, plans and the eye, floating over your desktop. |
 
 ## What it does
 
-- **Talk or type** in English, Hindi or Hinglish. It can answer to its name, or stay silent until you press a key.
-- **Plans your day** around deadlines, and reminds you.
-- **Researches and explains** with sources, pictures and a guided tour.
-- **Works your PC**: opens apps and files, controls media, and presses buttons in other windows when you ask.
-- **Asks first** before anything that can't be undone, keeps a record of every action, and has an emergency stop.
-- **Your choice of AI**: Gemini, ChatGPT, Claude, OpenRouter, Groq, any server that speaks the OpenAI format, or a model on your own graphics card.
+- **Talk or type** in English, Hindi or Hinglish. It answers to its name, or stays silent until you press a key. The red eye's three blades rotate with your voice.
+- **Sees your screen.** It reads the buttons, text and fields on screen, and with a vision model it can look at a screenshot and understand layout, colours and spacing — show it a website design and ask for one like it.
+- **Works your PC.** Opens apps and files, clicks, scrolls, controls media and windows, and types for you — including a full prompt it writes itself into Notepad or a browser chat box, line breaks and all, without sending it.
+- **Writes and builds code.** Creates and edits project files, runs build and test commands, reads the errors, fixes them and re-runs. Say "ek website banao" and it builds one.
+- **Reverse-engineers software (REA).** Ask how an app, APK, Electron program or website works and ITACHI inspects it and reports the evidence, the limits and the unknowns — for your own software or software you have permission to study.
+- **Edits video inside your editor.** ITACHI does not render behind your back: it opens CapCut, Premiere Pro, Filmora or DaVinci Resolve and edits frame by frame on the timeline — clean cuts on the beat, captions, music under your voice, memes and sound effects downloaded and placed for you — then checks the preview before export. Shorts come out 1080×1920.
+- **Plans and remembers.** Tasks, deadlines, reminders, memory of what you tell it, mail and calendar reading, news and weather.
+- **Asks first.** Anything irreversible — running a command, downloading a file, sending something — shows an approval card first. Every action is recorded, and there is an emergency stop.
+- **Your choice of AI.** Gemini, ChatGPT, Claude, OpenRouter, Groq, any OpenAI-format server, or a model on your own graphics card. You bring your own key.
 
-| Research with its sources | Deep focus, the original eye |
-|---|---|
-| ![Research window, with demo data](docs/images/research.jpg) | ![Deep focus in gold, with demo data](docs/images/deep-focus.jpg) |
+## Run it
 
-## Install
+Requirements: 64-bit **Windows 11, or Windows 10 version 2004 or newer**, and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build. There is no signed installer release yet; build from source:
 
-1. Download `ITACHI-Setup-1.0.0.exe` from the [latest release](https://github.com/techgptoffical/ITACHI/releases/latest) and run it. It needs 64-bit Windows 11, or Windows 10 version 2004 or newer, about 300 MB, and no administrator rights.
-2. Windows may say **"Windows protected your PC"**, because the installer isn't signed with a paid certificate. Compare the file's SHA-256 with the one in `SHA256.txt` on the same page, then choose *More info*, *Run anyway*. If they differ, don't run it.
+```powershell
+git clone https://github.com/kshyapk66-collab/ITACHI.git
+cd ITACHI
+.\setup.ps1        # checks this PC, builds if needed, adds a Start menu shortcut
+```
 
-   ```powershell
-   Get-FileHash .\ITACHI-Setup-1.0.0.exe
-   ```
-3. ITACHI opens, and its first page asks for an AI key.
+`setup.ps1` needs no administrator rights and is safe to run again. Options: `-Desktop` for a desktop shortcut, `-StartWithWindows` to start at sign-in, `-Models` to also download the local offline models (about 9.5 GB), `-Remove` to remove the shortcuts (your data stays).
 
-   ![The first page of the settings](docs/images/first-steps.jpg)
+Every push to `main` is also built by [GitHub Actions](https://github.com/kshyapk66-collab/ITACHI/actions) on a Windows runner, so the code in this repo is compile-checked.
 
-To remove it: Windows Settings, Apps, ITACHI. Your data is kept unless you tick the box.
+In Git Bash you can also use `./run.sh` to build and start, and `./test.sh` to run the tests. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Connecting Google, GitHub or a phone: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 ## Give it an AI
 
-You need one of these. All are set under **Settings, AI**; type `settings` to ITACHI to open it.
+You need one of these, set under **Settings → AI** (type `settings` to ITACHI to open it):
 
 | Service | Where to get a key | Cost |
 |---|---|---|
@@ -64,9 +72,9 @@ You need one of these. All are set under **Settings, AI**; type `settings` to IT
 | Groq | https://console.groq.com/keys | has a free tier |
 | Another address | anything that speaks the OpenAI format, such as Ollama or LM Studio | your own |
 
-Paste the key and press Enter. ITACHI checks it, picks a model, and you can choose another one. Keys are encrypted for your Windows account and are sent only to the service they belong to. **Never show a key in a video or a screenshot, and never put one in the source code.**
+Paste the key and press Enter. Keys are encrypted for your Windows account and sent only to the service they belong to. **Never show a key in a video or screenshot, and never put one in source code.** Screen vision needs a cloud model that can see images. Reverse engineering needs [Node.js](https://nodejs.org) on the PC.
 
-Without the internet: **Settings, Offline** downloads a voice, speech recognition and an AI model. The last two need an NVIDIA card and the free [Microsoft Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe); that page tells you if yours is missing.
+Without the internet: **Settings → Offline** downloads a voice, speech recognition and an AI model. The last two need an NVIDIA card.
 
 ## Use it
 
@@ -79,38 +87,17 @@ Without the internet: **Settings, Offline** downloads a voice, speech recognitio
 | `Ctrl+Alt+Y` / `N` | yes or no when it asks for permission |
 | `Ctrl+Alt+End` | emergency stop, until you type `resume` |
 
-Things to try: "what's my plan today", "add a task: edit the video by Friday", "explain black holes visually", "open Notepad", "find my invoice", "remember that I film on Sundays". English, Hindi and Hinglish work.
+Things to try: "Muse AI me prompt likh do", "is jaisi website banao", "ye app kaise kaam karta hai, reverse engineer karke batao", "is video ko short bana do, captions aur music laga do", "what's my plan today". English, Hindi and Hinglish all work.
 
 ## Privacy
 
-Your memory, tasks and keys stay on your PC, in `%LOCALAPPDATA%\Itachi`. What you ask goes to the AI service you chose. Mail, memory and earlier chats are kept from an online AI unless you allow it. There is no account and no tracking. The full list is in [docs/SECURITY.md](docs/SECURITY.md).
-
-## Build it yourself
-
-You need Windows 10 or 11, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Git for Windows](https://git-scm.com/download/win). In Git Bash:
-
-```bash
-git clone https://github.com/techgptoffical/ITACHI.git
-cd ITACHI
-bash scripts/get-models.sh small   # three small voice models, about 20 MB
-./run.sh                           # builds and starts ITACHI
-./test.sh                          # runs the tests
-```
-
-A copy built this way keeps its data in its own `data` folder. To make the installer, in PowerShell 7:
-
-```powershell
-./scripts/package.ps1
-```
-
-How it is put together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Connecting Google, GitHub or a phone: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+Your memory, tasks and keys stay on your PC, in `%LOCALAPPDATA%\Itachi`. What you ask goes to the AI service you chose. Mail, memory and earlier chats are kept from an online AI unless you allow it. There is no account and no tracking. Details: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Known limits
 
-- Developed and tested on one Windows 11 PC. Windows 10 is supported by the code but has not been tested on a real one yet; reports are welcome.
-- The offline AI and hearing need an NVIDIA card. AMD and Intel cards aren't supported for those.
-- The small and medium offline models are offered but have had no real testing; the large one has.
-- Pressing buttons in other apps works best in ordinary Windows apps and sometimes misses.
+- Developed and tested on one Windows 11 PC; Windows 10 is supported by the code but not yet tested on a real one.
+- Offline AI and hearing need an NVIDIA card; AMD and Intel cards aren't supported for those.
+- Pressing buttons in other apps works best in ordinary Windows apps and sometimes misses; editor timelines are driven by sight, so keep the editor window visible while it edits.
 - FFmpeg is needed for cutting silence and making subtitles, and isn't included.
 
 ## Contributing
@@ -119,4 +106,4 @@ Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](C
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). Other people's work inside it is listed in [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). The name and the eye design refer to an existing character and are **not** covered by the MIT licence; read [NOTICE.md](NOTICE.md) before you reuse them. An original eye design, which the MIT licence does cover, can be chosen in Settings under Behaviour.
+The code is under the [MIT licence](LICENSE); other people's work inside it is listed in [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). The name "Itachi" and the red Sharingan/Mangekyō eye patterns are **not** covered by the MIT licence — this is an unofficial, non-commercial fan project, not connected with the rights holders. Read [NOTICE.md](NOTICE.md) before reusing the name or the eye. The original golden deep-focus eye is covered by MIT and can be chosen in Settings → Behaviour.
