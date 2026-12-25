@@ -23,5 +23,5 @@ jobs:
         run: .\scripts\package.ps1
       - uses: actions/upload-artifact@v7
         with:
-          name: ITACHI-Setup-1.0.0
-          path: dist/release/ITACHI-Setup-1.0.0.exe
+          name: ONE-EYE-GOD-Setup-1.0.0
+          path: dist/release/ONE-EYE-GOD-Setup-1.0.0.exe
