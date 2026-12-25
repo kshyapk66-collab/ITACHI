@@ -43,7 +43,7 @@ public sealed class Host : IDisposable
         k.On("guide", a => { if (a.Bool("closed") == true) { k.Voice?.Pause(); k.Explainer.Closed(); } else if (k.Explainer.Now != null) { var at = ((int)(a.Num("tab") ?? 0), (int)(a.Num("card") ?? 0)); if (k.Voice != null) _ = k.Voice.Tour(at, "en"); else k.Explainer.Point(at.Item1, at.Item2); } return Done; });
         k.On("sharingan", a => { k.Assistant.Eye(a.Bool("on") != false, a.Str("kind")); return Done; });
         k.On("stop", _ => { Emergency("a command"); return Done; }); k.On("resume", _ => { k.Guardian.Resume(Origin.Owner); return Done; });
-        k.On("admin.restart", _ => { var why = Admin.RestartElevated(); if (why == null) { k.Pipe.Broadcast("quit"); _ = Task.Delay(600).ContinueWith(t => _quit.TrySetResult()); } return Task.FromResult<object?>(new { ok = why == null, admin = Admin.IsAdmin, why }); });
+        k.On("admin.restart", a => { var why = Admin.RestartElevated(); if (why == null) { k.Pipe.Broadcast("quit"); _ = Task.Delay(600).ContinueWith(t => _quit.TrySetResult()); } return Task.FromResult<object?>(new { ok = why == null, admin = Admin.IsAdmin, why }); });
         k.On("admin.status", _ => Task.FromResult<object?>(new { admin = Admin.IsAdmin, always = k.Settings.Flag("permission.admin") }));
         k.On("quit", a => { k.Pipe.Broadcast("quit"); _ = Task.Delay(250).ContinueWith(t => _quit.TrySetResult()); return Done; });
         k.On("brief", _ => { var p = k.Plan(); var b = k.Briefer.Start(p, k.Issues(p), null, null); k.Show(b.Scene); return Task.FromResult<object?>(b.Spoken); });

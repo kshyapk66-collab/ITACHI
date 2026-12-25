@@ -48,7 +48,7 @@ public sealed partial class Assistant(Kernel k)
             catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TimeoutException or ArgumentException or UnauthorizedAccessException or IOException) { Log.Error("ask", e); r = new(Plainly(e, lang), Note(Plainly(e, lang), "warn"), lang); k.Sound("error"); }
             r = r with { Ms = Math.Round(w.Elapsed.TotalMilliseconds, 1), Lang = lang, Intent = r.Intent.Length > 0 ? r.Intent : i?.Name ?? (many != null ? "several" : "deep") };
             if (said) k.Db.Exec("INSERT INTO turns(at,who,text,lang,session) VALUES($now,'itachi',$text,$lang,$via)", new { now = k.Clock.Now, text = r.Text, lang, via }); k.Events.Publish("turn.finished", new { r.Intent, r.Ms, r.Deep, via });
-            if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text)); else k.Core("close");
+            if (r.Scene != null) k.Show(r.Scene); else if (r.Text.Length > 0 && via != "voice") k.Show(Note(r.Text, "normal")); else k.Core("close");
             k.Mood("idle"); k.TalkingUntil = k.Clock.Now.AddSeconds(Math.Max(45, (r.Scene?.Seconds ?? 8) + 10));
         }
         finally { _turn.Release(); }

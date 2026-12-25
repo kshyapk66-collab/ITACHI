@@ -63,8 +63,8 @@ public static class Skills
     public static string Load(string name)
     {
         var all = Index.Value;
-        var hit = all.FirstOrDefault(s => s.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))
-            ?? all.FirstOrDefault(s => s.Name.Contains(name.Trim(), StringComparison.OrdinalIgnoreCase));
+        var hit = all.FirstOrDefault(s => s.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (hit.File == null) hit = all.FirstOrDefault(s => s.Name.Contains(name.Trim(), StringComparison.OrdinalIgnoreCase));
         if (hit.File == null) return $"NOT DONE. No skill named “{name}”. Search first with skill_search.";
         string text;
         try { text = File.ReadAllText(hit.File); } catch (IOException e) { return $"NOT DONE. Could not read that skill: {e.Message}"; }
