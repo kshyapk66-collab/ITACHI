@@ -24,7 +24,7 @@ public interface IMind
     Task<JsonElement> Must(JsonArray messages, JsonArray tools, bool deep, int maxTokens, CancellationToken c) => Chat(messages, tools, deep, maxTokens, null, c);
 }
 
-/// <summary>Kills child processes with this one, even if it crashes, so a model never outlives ITACHI.</summary>
+/// <summary>Kills child processes with this one, even if it crashes, so a model never outlives ONE EYE GOD.</summary>
 static class Leash
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern nint CreateJobObjectW(nint a, string? n);
@@ -111,7 +111,17 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
     public bool Available(bool privateOnly = false) => _minds.Any(m => m.Available && (m.Private || !privateOnly));
 
     /// <summary>Private material stays on this PC. Only work without it may go to a cloud model, and only if the owner turned that on.</summary>
-    IEnumerable<IMind> Order(bool privateOnly) => _minds.Where(m => m.Available && (m.Private || !privateOnly)).OrderBy(m => settings.Get("mind.prefer", "local") is var first && (m.Id == first || first == "cloud" && m.Id != "local") ? 0 : 1);
+    /// <summary>Neural routing: the owner's explicit preference wins; in auto, quick work stays on the local
+    /// model and deep work may use the stronger cloud model. Private material never leaves this PC
+    /// unless the owner allowed cloud-private (handled by privateOnly before this).</summary>
+    IEnumerable<IMind> Order(bool privateOnly, bool deep = false)
+    {
+        var prefer = settings.Get("mind.prefer", "local"); var route = settings.Get("mind.route", "auto");
+        var first = route == "auto" && prefer is not ("local" or "cloud") ? deep ? "cloud" : "local" : prefer;
+        // Auto with the shipped default preference: deep work goes to the stronger model first, quick stays local.
+        if (route == "auto" && settings.Get("mind.prefer") == null) first = deep ? "cloud" : "local";
+        return _minds.Where(m => m.Available && (m.Private || !privateOnly)).OrderBy(m => m.Id == first || first == "cloud" && m.Id != "local" ? 0 : 1);
+    }
 
     [System.Text.RegularExpressions.GeneratedRegex(@"<\|?/?tool_(call|response)\|?>.*?(<\|?/?tool_(call|response)\|?>|$)|\bcall:\w+\{[^}]*\}", System.Text.RegularExpressions.RegexOptions.Singleline)] private static partial System.Text.RegularExpressions.Regex Leak();
     static string Cut(string s, int n) => s.Length <= n ? s : s[..n] + " …(shortened)";
@@ -119,11 +129,11 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
     public async Task<Thought> Think(string system, IEnumerable<(string Role, string Text)> talk, IReadOnlyList<Tool> tools, bool deep, bool privateOnly, Action<string>? step, CancellationToken c, int maxSteps = 10, Func<string, bool>? taints = null, bool must = false)
     {
         var w = Stopwatch.StartNew(); Exception? last = null;
-        foreach (var m in Order(privateOnly))
+        foreach (var m in Order(privateOnly, deep))
         {
             var msgs = new JsonArray { new JsonObject { ["role"] = "system", ["content"] = system } }; foreach (var (r, t) in talk) msgs.Add(new JsonObject { ["role"] = r, ["content"] = t });
             var specs = new JsonArray(); foreach (var t in tools) specs.Add(new JsonObject { ["type"] = "function", ["function"] = new JsonObject { ["name"] = t.Name, ["description"] = t.What, ["parameters"] = JsonSerializer.SerializeToNode(t.Parameters, Json.Options) } });
-            var steps = 0; var leaks = 0; var tainted = false; var acted = false; var seen = new Dictionary<string, int>();
+            var steps = 0; var leaks = 0; var fails = 0; var nudged = 0; var tainted = false; var acted = false; var seen = new Dictionary<string, int>();
             try
             {
                 while (true)
@@ -152,7 +162,14 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
                             catch (Exception e) { result = "Failed: " + e.Message; }
                             if (taints?.Invoke(name) == true) tainted = true;
                         }
+                        if (result.StartsWith("NOT DONE") || result.StartsWith("Failed:")) fails++; else if (!result.StartsWith("You already")) fails = 0;
                         msgs.Add(new JsonObject { ["role"] = "tool", ["tool_call_id"] = call.Str("id") ?? "", ["content"] = Cut(result, 7000) });
+                    }
+                    // Real-time problem solving: stuck twice means diagnose and change approach, not repeat.
+                    if (fails >= 2 && nudged < 3)
+                    {
+                        nudged++; fails = 0;
+                        msgs.Add(new JsonObject { ["role"] = "user", ["content"] = "[Check, not from the owner] That approach failed twice. Stop and diagnose: what exactly failed, and why? Then change ONE thing - a different tool, different arguments, a different window/field, or a smaller step - and try that. Do not repeat a call that already failed the same way, and do not redo steps that already succeeded. If the screen may have changed, look again first (screen_look or screen_see)." });
                     }
                 }
             }
@@ -168,7 +185,7 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
     {
         Exception? last = null;
         // Deep thought can use up its whole allowance before the answer starts, so a second, plainer attempt follows on the same model.
-        foreach (var (m, hard) in Order(privateOnly).SelectMany(m => deep ? new[] { (m, true), (m, false) } : [(m, false)]))
+        foreach (var (m, hard) in Order(privateOnly, deep).SelectMany(m => deep ? new[] { (m, true), (m, false) } : [(m, false)]))
             try
             {
                 var msgs = new JsonArray { new JsonObject { ["role"] = "system", ["content"] = system }, new JsonObject { ["role"] = "user", ["content"] = text } };

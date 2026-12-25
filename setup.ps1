@@ -1,4 +1,4 @@
-# Checks this PC, builds ITACHI if needed, and adds shortcuts. Safe to run again. Needs no administrator rights.
+# Checks this PC, builds ONE EYE GOD if needed, and adds shortcuts. Safe to run again. Needs no administrator rights.
 #   .\setup.ps1                     check, build if missing, add a Start menu shortcut
 #   .\setup.ps1 -Desktop            also a desktop shortcut
 #   .\setup.ps1 -StartWithWindows   also start when you sign in
@@ -6,9 +6,9 @@
 #   .\setup.ps1 -Remove             remove the shortcuts (your data stays)
 param([switch]$Desktop, [switch]$StartWithWindows, [switch]$Models, [switch]$Remove, [string]$MenuFolder = [Environment]::GetFolderPath('Programs'), [string]$DesktopFolder = [Environment]::GetFolderPath('Desktop'), [string]$StartupFolder = [Environment]::GetFolderPath('Startup'))
 $ErrorActionPreference = 'Stop'; $root = $PSScriptRoot; $exe = Join-Path $root 'dist\v2\ItachiSpatial.exe'
-$links = @{ Menu = Join-Path $MenuFolder 'ITACHI.lnk'; Desktop = Join-Path $DesktopFolder 'ITACHI.lnk'; Startup = Join-Path $StartupFolder 'ITACHI.lnk' }
+$links = @{ Menu = Join-Path $MenuFolder 'ONE EYE GOD.lnk'; Desktop = Join-Path $DesktopFolder 'ONE EYE GOD.lnk'; Startup = Join-Path $StartupFolder 'ONE EYE GOD.lnk' }
 function Say($ok, $text) { Write-Host ("  {0}  {1}" -f ($(if ($ok) { 'ok  ' } else { 'need' })), $text) -ForegroundColor $(if ($ok) { 'Gray' } else { 'Yellow' }) }
-function Add-Link($path, $arguments = '') { $s = (New-Object -ComObject WScript.Shell).CreateShortcut($path); $s.TargetPath = $exe; $s.Arguments = $arguments; $s.WorkingDirectory = Split-Path $exe; $s.Description = 'ITACHI'; $s.Save(); Say $true "shortcut: $path" }
+function Add-Link($path, $arguments = '') { $s = (New-Object -ComObject WScript.Shell).CreateShortcut($path); $s.TargetPath = $exe; $s.Arguments = $arguments; $s.WorkingDirectory = Split-Path $exe; $s.Description = 'ONE EYE GOD'; $s.Save(); Say $true "shortcut: $path" }
 
 if ($Remove) { foreach ($l in $links.Values) { if (Test-Path $l) { Remove-Item $l; Say $true "removed $l" } }; Write-Host "Your data is still in $root\data. Delete that folder yourself if you want it gone."; return }
 
@@ -23,9 +23,9 @@ Say (Test-Path (Join-Path $root 'models\llm\*.gguf')) "local reasoning model"; S
 $bash = @("$env:ProgramFiles\Git\bin\bash.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($Models) { if (-not $bash) { throw 'Downloading the models needs Git for Windows.' }; & $bash (Join-Path $root 'scripts/get-models.sh') all; if ($LASTEXITCODE) { throw 'A download failed. Run this again; it continues where it stopped.' } }
 if (-not (Test-Path $exe)) {
-    if (-not $sdk) { throw 'ITACHI is not built yet, and building needs the .NET 10 SDK.' }
+    if (-not $sdk) { throw 'ONE EYE GOD is not built yet, and building needs the .NET 10 SDK.' }
     Write-Host "Building"; foreach ($p in 'Itachi.Shell', 'Itachi.Service', 'Itachi.Cli', 'Itachi.Control') { dotnet build (Join-Path $root "src\$p") -c Release -v q --nologo -o (Join-Path $root 'dist\app'); if ($LASTEXITCODE) { throw "Building $p failed." } }
     dotnet build (Join-Path $root 'src\Itachi.Spatial') -c Release -v q --nologo -o (Join-Path $root 'dist\v2'); if ($LASTEXITCODE) { throw 'Building the screen failed.' }
 }
 Add-Link $links.Menu; if ($Desktop) { Add-Link $links.Desktop }; if ($StartWithWindows) { Add-Link $links.Startup '--quiet-start --rest' }
-Write-Host "Ready. Open ITACHI from the Start menu, then press Ctrl+Alt+Space to type (Ctrl+Alt+I if another program uses that) or Ctrl+Alt+V to talk."
+Write-Host "Ready. Open ONE EYE GOD from the Start menu, then press Ctrl+Alt+Space to type (Ctrl+Alt+I if another program uses that) or Ctrl+Alt+V to talk."

@@ -69,7 +69,7 @@ public enum Quiet { None, Quiet, DoNotDisturb, Recording, Meeting, Gaming, Priva
 /// <param name="RecordingNow">A recorder is capturing, anywhere on the PC, not only in front.</param>
 public sealed record Presence(DateTimeOffset Now, Activity Activity, TimeSpan Lasted, bool RecordingNow = false, bool RenderingNow = false, bool DownloadingNow = false, bool MicInUse = false, double IdleSeconds = 0);
 
-/// <summary>One gate for every unprompted word. Nothing in ITACHI may speak without passing through here.</summary>
+/// <summary>One gate for every unprompted word. Nothing in ONE EYE GOD may speak without passing through here.</summary>
 public sealed class Attention(Db db, Settings settings, IClock clock)
 {
     public (Quiet Mode, string? Why) Mode(Presence? p)

@@ -17,7 +17,7 @@ public static class Cues
 }
 
 /// <summary>
-/// Every sound ITACHI makes, synthesised here from oscillators, filtered noise and modal resonators. Nothing is sampled,
+/// Every sound ONE EYE GOD makes, synthesised here from oscillators, filtered noise and modal resonators. Nothing is sampled,
 /// so there is nothing to license. 48 kHz stereo, with headroom: no sound peaks above -6 dBFS.
 /// </summary>
 public static class Synth

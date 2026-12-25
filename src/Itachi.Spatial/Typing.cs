@@ -8,7 +8,7 @@ using Itachi.Shell.Render;
 namespace Itachi.Spatial;
 
 /// <summary>
-/// Typing to ITACHI. A strip of glass by the eye carries what you write. It takes the keyboard only when you ask for it, gives
+/// Typing to ONE EYE GOD. A strip of glass by the eye carries what you write. It takes the keyboard only when you ask for it, gives
 /// it back on Enter, Escape or a click elsewhere, and what you typed is never written to disk by the screen.
 /// </summary>
 public sealed partial class App
@@ -51,7 +51,7 @@ public sealed partial class App
         var (cx, cy) = _typed.Length == 0 ? (-3f, 0f) : _t.Caret(_typed, _typedAt, Role.Title, 20, BarW - 2 * BarPad); if (cy < h - 40) _e.Put(Fx.Line, _e.Shape("line", Unit), Matrix4x4.CreateScale(24, 12, 1) * Matrix4x4.CreateRotationZ(MathF.PI / 2) * Matrix4x4.CreateTranslation(tx + cx + 1, ty + cy + 1, -4), Accent.Al(_bar.V), new(1, .6f, 0, 0), new(24, 12, 2, 0));
     }
 
-    /// <summary>Tells the core how many of ITACHI's own windows could be closed, so "close that window" reaches your app when there are none.</summary>
+    /// <summary>Tells the core how many of ONE EYE GOD's own windows could be closed, so "close that window" reaches your app when there are none.</summary>
     void TellPanels() { var n = _panels.Count(p => p.Leaving < 0 && p is not Review && p.Id != "dock" && !(_hud && Fixed(p.Id))); if (n == _told || !_online) return; _told = n; _ = Send("panels", new { n }); }
 
     /// <summary>Real work, step by step, as the core reports it.</summary>
@@ -66,7 +66,7 @@ public sealed partial class App
     void OpenLine(int x, int y)
     {
         if (_lineOpen) { FocusLine(); return; }
-        if (_line == null) { _line = new(_gpu, "ITACHI: type a request", x, y, (int)BarW, 64, false, true) { OnMessage = Typed }; var f = _gpu.Compositor.CreateSpriteVisual(); f.RelativeSizeAdjustment = Vector2.One; f.Brush = _gpu.Compositor.CreateColorBrush(Windows.UI.Color.FromArgb(2, 255, 255, 255)); _line.Root.Children.InsertAtTop(f); } else _line.Move(x, y, (int)BarW, 64);
+        if (_line == null) { _line = new(_gpu, "ONE EYE GOD: type a request", x, y, (int)BarW, 64, false, true) { OnMessage = Typed }; var f = _gpu.Compositor.CreateSpriteVisual(); f.RelativeSizeAdjustment = Vector2.One; f.Brush = _gpu.Compositor.CreateColorBrush(Windows.UI.Color.FromArgb(2, 255, 255, 255)); _line.Root.Children.InsertAtTop(f); } else _line.Move(x, y, (int)BarW, 64);
         _text = ""; _at = 0; _hist = _past.Count; _before = Native.GetForegroundWindow();
         // Mark it open before showing/focusing: focus messages can arrive during activation, and the
         // old order (focus first, _lineOpen last, never checked) could leave a visible bar that

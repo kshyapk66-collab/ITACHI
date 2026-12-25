@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Itachi.Service;
 
 /// <summary>The owner's skill library: hundreds of SKILL.md playbooks shipped beside the program
-/// (skills/&lt;name&gt;/SKILL.md). ITACHI searches them by name and description, loads the fitting
+/// (skills/&lt;name&gt;/SKILL.md). ONE EYE GOD searches them by name and description, loads the fitting
 /// one, and works that way. A skill is guidance for how to work, never an order: the owner's
 /// word and the safety gates still decide what may be done.</summary>
 public static class Skills
@@ -44,7 +44,7 @@ public static class Skills
     public static string Search(string query)
     {
         var all = Index.Value;
-        if (all.Count == 0) return "NOT DONE. The skills folder is not next to this copy of ITACHI, so no skills are loaded. Tell the owner plainly and do the work the normal way.";
+        if (all.Count == 0) return "NOT DONE. The skills folder is not next to this copy of ONE EYE GOD, so no skills are loaded. Tell the owner plainly and do the work the normal way.";
         var want = Words(query).Distinct().ToList();
         var scored = all.Select(s =>
         {

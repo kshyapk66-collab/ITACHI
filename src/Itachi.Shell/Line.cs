@@ -7,7 +7,7 @@ using Windows.UI.Composition;
 namespace Itachi.Shell;
 
 /// <summary>
-/// Typing to ITACHI. The ambient line lengthens and carries what you write; there is no box. It takes focus only when
+/// Typing to ONE EYE GOD. The ambient line lengthens and carries what you write; there is no box. It takes focus only when
 /// summoned, gives it back on Escape, Enter or a click elsewhere, and never keeps what was typed after closing.
 /// </summary>
 public sealed class CommandLine : IDisposable
@@ -24,7 +24,7 @@ public sealed class CommandLine : IDisposable
     public CommandLine(Gpu gpu, Typeset type, Screen d, bool still)
     {
         _gpu = gpu; _type = type; _s = d.Scale; _still = still; int w = (int)(W * _s);
-        _win = new(gpu, "ITACHI: type a request", d.X + (d.W - w) / 2, d.Y, w, (int)(H * _s), false, true) { OnMessage = On };
+        _win = new(gpu, "ONE EYE GOD: type a request", d.X + (d.W - w) / 2, d.Y, w, (int)(H * _s), false, true) { OnMessage = On };
     }
 
     public void Show(string hint)

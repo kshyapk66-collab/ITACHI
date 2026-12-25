@@ -54,7 +54,7 @@ public sealed class Settings(Db db, IClock clock)
     public TimeOnly Time(string key, string fallback) => TimeOnly.TryParse(Get(key), System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : TimeOnly.Parse(fallback, System.Globalization.CultureInfo.InvariantCulture);
     public Dictionary<string, string> All() => db.Query("SELECT key,value FROM settings ORDER BY key", null, r => (r.Str("key"), r.Str("value"))).ToDictionary(x => x.Item1, x => x.Item2);
 
-    /// <summary>Settings decide what ITACHI may do, so only the owner can change them.</summary>
+    /// <summary>Settings decide what ONE EYE GOD may do, so only the owner can change them.</summary>
     public void Set(string key, string value, Origin by)
     {
         if (by is not Origin.Owner) throw new UnauthorizedAccessException($"Only the owner can change settings (attempted by {by}: {key}).");

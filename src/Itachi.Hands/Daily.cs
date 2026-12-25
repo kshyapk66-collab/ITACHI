@@ -81,7 +81,7 @@ public sealed partial class HandsService
     public static bool InputArmed { get; set; }
     /// <summary>Off everywhere except in the real app, which switches it on as it starts. A test or a trial copy can't lock, sleep, restart or shut down this PC, whatever else goes wrong.</summary>
     public static bool PowerArmed { get; set; }
-    static readonly Outcome Unarmed = new(false, "Power control is off in this copy of ITACHI.");
+    static readonly Outcome Unarmed = new(false, "Power control is off in this copy of ONE EYE GOD.");
     [DllImport("user32.dll")] static extern bool LockWorkStation();
     [DllImport("powrprof.dll")] static extern bool SetSuspendState(bool hibernate, bool force, bool noWake);
     public static Outcome Lock() => !PowerArmed ? Unarmed : LockWorkStation() ? new(true, "Locked.", true) : new(false, "Windows wouldn't lock.");

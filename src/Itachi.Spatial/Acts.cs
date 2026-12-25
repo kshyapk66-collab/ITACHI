@@ -13,7 +13,7 @@ namespace Itachi.Spatial;
 public sealed partial class App
 {
     Vector2? _gaze, _cursor, _cursorTo; Vector2 _cursorFrom; float _cursorT, _press = -1, _markAge; (float X, float Y, float W, float H, string? L)? _mark;
-    // Multi cursor: Windows has one real cursor, so the places ITACHI just worked keep small eye-style markers for a few seconds - timeline, preview, button - and the owner can see the whole job at once. Real clicks still happen one at a time, in order.
+    // Multi cursor: Windows has one real cursor, so the places ONE EYE GOD just worked keep small eye-style markers for a few seconds - timeline, preview, button - and the owner can see the whole job at once. Real clicks still happen one at a time, in order.
     readonly List<(Vector2 At, double Born)> _ghosts = [];
     void Ghost(Vector2 at) { _ghosts.RemoveAll(g => Vector2.Distance(g.At, at) < 26); _ghosts.Add((at, _now)); while (_ghosts.Count > 5) _ghosts.RemoveAt(0); }
 
@@ -26,7 +26,7 @@ public sealed partial class App
     }
     void OpenReview() => Open(new Review(_e, _t, id => id switch
     {
-        "wake" => _wakeOn, "still" => _still, "mute" => _s.Muted, "dim" => _pit.Dim, "deep" => _eye.Deep, "listen" => _eye.State == State.Listening, "speak" => _eye.State == State.Speaking, "work" => _eye.State == State.Thinking && !_eye.Deep,
+        "wake" => _wakeOn, "still" => _still, "mute" => _s.Muted, "dim" => _pit.Dim, "deep" => _eye.Deep, "eye.devil" => !_e.Original, "eye.god" => _e.Original, "listen" => _eye.State == State.Listening, "speak" => _eye.State == State.Speaking, "work" => _eye.State == State.Thinking && !_eye.Deep,
         _ when id.StartsWith("type.") => (int)_t.Type == id[5] - '0', _ when id.StartsWith("show.") => Of(id[5..]) is { Leaving: < 0 }, _ => false,
     }) { Sounds = _s.Names });
 
@@ -48,16 +48,17 @@ public sealed partial class App
             case "settings":
                 { var exe = Path.Combine(AppContext.BaseDirectory, "ItachiSettings.exe"); if (!File.Exists(exe)) exe = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "app", "ItachiSettings.exe")); if (File.Exists(exe)) { try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) })?.Dispose(); _s.Play("open"); } catch (Exception e) { Log.Error("settings", e); return "settings could not open"; } } else return "settings is not installed"; }
                 break;
+            case "admin": if (_online) _ = Send("admin.restart"); else return "the core isn't connected"; break;
             case "review": if (Of("review") is { Leaving: < 0 } c) { c.Dismiss(); Rects(); } else OpenReview(); break;
             case "boot": Boot(); break;
             case "talk": if (_online) _ = Send("listen"); else return "the core isn't connected"; break;
             case "type": TypeLine(); break;
             case "stop": CloseAll(false); if (_online) _ = Send("stop"); else _s.Play("warning"); break;
-            case "listen": Demonstrated(State.Listening, "Jarvis, what's left to do today?", ""); if (_eye.State == State.Listening) _s.Play("listen"); break;
-            case "speak": Demonstrated(State.Speaking, "Jarvis, what's left to do today?", "Two things. Finish the script first, then film it before the light goes."); break;
+            case "listen": Demonstrated(State.Listening, "One Eye God, what's left to do today?", ""); if (_eye.State == State.Listening) _s.Play("listen"); break;
+            case "speak": Demonstrated(State.Speaking, "One Eye God, what's left to do today?", "Two things. Finish the script first, then film it before the light goes."); break;
             case "work":
                 _preview = true; _levelDemo = false; _speakTill = 0; _cap.To = 0; if (_eye.Deep) { _eye.Relax(); _s.Play("relax"); _eye.Set(State.Thinking); } else if (_eye.State == State.Thinking) _eye.Set(State.Ambient); else { _eye.Set(State.Thinking); _s.Play("activate"); } Home(); break;
-            case "eye.original": case "eye.sharingan": _e.Original = id == "eye.original"; break;
+            case "eye.original": case "eye.god": case "eye.sharingan": case "eye.devil": _e.Original = id is "eye.original" or "eye.god"; if (_online) _ = Send("settings.set", new { key = "eye", value = _e.Original ? "god" : "devil" }); break;
             case "deep" when _online: _ = Send("sharingan", new { on = !_held }); break;
             case "deep":
                 _preview = true; _levelDemo = false; _speakTill = 0; _cap.To = 0; if (_eye.Deep) { _eye.Relax(); _s.Play("relax"); _eye.Set(State.Ambient); } else { _eye.Set(State.Thinking); _eye.Deepen(_still ? null : _s.Play("advanced")); } Home(); break;
@@ -137,7 +138,7 @@ public sealed partial class App
         _mark = t; _markAge = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new(t.X + t.W * .5f, t.Y + t.H * .55f); _cursorT = 0;
     }
 
-    // ---- ITACHI's own pointer, so it is never confused with yours, and the frame around whatever it is working on ----
+    // ---- ONE EYE GOD's own pointer, so it is never confused with yours, and the frame around whatever it is working on ----
     static Vtx[] Unit() => [new(new(0, -.5f, 0), -Vector3.UnitZ, new(0, 0)), new(new(1, -.5f, 0), -Vector3.UnitZ, new(1, 0)), new(new(0, .5f, 0), -Vector3.UnitZ, new(0, 1)), new(new(0, .5f, 0), -Vector3.UnitZ, new(0, 1)), new(new(1, -.5f, 0), -Vector3.UnitZ, new(1, 0)), new(new(1, .5f, 0), -Vector3.UnitZ, new(1, 1))];
     static Vtx[] Dart()
     {
@@ -188,7 +189,7 @@ public sealed partial class App
             void Leg(float dx) { float ax = p.X, ay = y + _wheel * 9, bx = p.X + dx, by = y, ex = bx - ax, ey = by - ay, len = MathF.Sqrt(ex * ex + ey * ey); _e.Put(Fx.Line, _e.Shape("line", Unit), Matrix4x4.CreateScale(len, 18, 1) * Matrix4x4.CreateRotationZ(MathF.Atan2(ey, ex)) * Matrix4x4.CreateTranslation(ax, ay, 0), hue.Al(o), new(1, .5f, 0, 0), new(len, 18, 3, 0)); } Leg(-15); Leg(15);
         }
         _e.Put(Fx.Metal, _e.Shape("dart", Dart), Matrix4x4.CreateScale((_press is >= 0 and < .12f ? .88f : 1) * 1.35f * Math.Max(.01f, away)) * Matrix4x4.CreateRotationY(.28f) * Matrix4x4.CreateTranslation(p.X, p.Y, -20), Vector4.Lerp(new(.30f, .66f, 1, 1), new(1, .22f, .20f, 1), red), new(1, 1.1f, .25f, 0));
-        if (away > .5f) { var b = _t.Set("ITACHI", Role.Label, 13, 120, 1); float x = Math.Min(p.X + 30, _w - b.W - 34), y = p.Y + 40 < Bottom ? p.Y + 34 : p.Y - 58; _e.Quad(Fx.Glass, x, y, b.W + 20, 23, Tone.Ice, new(1, 0, .86f, 7), new(b.W + 20, 23, 1, 0)); _e.Quad(Fx.Text, x + 10 - Words.Pad, y + 3 - Words.Pad, b.TexW, b.TexH, Tone.Ice, new(1, .4f, 0, 0), new(b.TexW, b.TexH, 0, 0), tex: b.View, z: -1); }
+        if (away > .5f) { var b = _t.Set("ONE EYE GOD", Role.Label, 13, 120, 1); float x = Math.Min(p.X + 30, _w - b.W - 34), y = p.Y + 40 < Bottom ? p.Y + 34 : p.Y - 58; _e.Quad(Fx.Glass, x, y, b.W + 20, 23, Tone.Ice, new(1, 0, .86f, 7), new(b.W + 20, 23, 1, 0)); _e.Quad(Fx.Text, x + 10 - Words.Pad, y + 3 - Words.Pad, b.TexW, b.TexH, Tone.Ice, new(1, .4f, 0, 0), new(b.TexW, b.TexH, 0, 0), tex: b.View, z: -1); }
     }
 
     // ---- what the core reports ----
@@ -226,7 +227,7 @@ public sealed partial class App
                 _cap.To = 1; _capTill = (float)_now + 9; Home(); break;
             }
             case "hide": _hidden = d.Bool("on") == true; if (_hidden) { if (_typing) Ui(() => CloseLine(true)); CloseAll(); _s.Stop(); } break;
-            case "eye": _e.Original = d.Str("kind") == "original"; break;
+            case "eye": _e.Original = d.Str("kind") is "god" or "original"; break;
             case "sharingan": Sharingan(d.Bool("on") == true, d.Str("clip"), (float)(d.Num("gain") ?? .9)); break;
             case "pointer.scroll": _leaveAt = 0; _wheel = d.Bool("down") == true ? 1 : -1; _wheelAge = 0; break;
             case "pointer.move": if (_hud) Hud(false); _leaveAt = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new((float)d.Num("x")!, (float)d.Num("y")!); _cursorT = 0; break;
@@ -241,7 +242,7 @@ public sealed partial class App
         }
     }
     bool _guiding, _inTurn;
-    /// <summary>Takes the pointer to what is being talked about. It moves over ITACHI's own window only, and never touches the owner's mouse.</summary>
+    /// <summary>Takes the pointer to what is being talked about. It moves over ONE EYE GOD's own window only, and never touches the owner's mouse.</summary>
     void Lead() { if (Of("guide") is not GuidePanel { Leaving: < 0 } p || p.Spot() is not { } at) return; _guiding = true; _mark = null; _leaveAt = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new(p.X.To + at.X, p.Y.To + at.Y); _cursorT = 0; }
     static string? Map(string? n) => n switch { "listen" => "listen", "heard" => "wake", "start" => "task", "reveal" => "reveal", "tick" or "agent" => "tick", "done" => "done", "warn" or "error" => "warning", "dismiss" => "dismiss", _ => null };
 

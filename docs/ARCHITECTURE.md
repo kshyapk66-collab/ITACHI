@@ -1,6 +1,6 @@
 # Architecture
 
-ITACHI is a small set of Windows programs written in C# on .NET 10. They talk over a named pipe that only your Windows account can open. No port is opened to the network.
+ONE EYE GOD is a small set of Windows programs written in C# on .NET 10. They talk over a named pipe that only your Windows account can open. No port is opened to the network.
 
 | Program | What it does | Runs |
 |---|---|---|
@@ -53,9 +53,9 @@ Order of preference: Gemini Live, then a fully local chain (Silero voice detecti
 
 ## Data
 
-Everything ITACHI knows is in one `data` folder (beside the source in a copy with an `itachi.root` file, otherwise in `%LOCALAPPDATA%\Itachi`): one SQLite database, encrypted credentials, images it fetched, logs, and a backup per day for seven days. Deleting the folder resets ITACHI completely.
+Everything ONE EYE GOD knows is in one `data` folder (beside the source in a copy with an `itachi.root` file, otherwise in `%LOCALAPPDATA%\Itachi`): one SQLite database, encrypted credentials, images it fetched, logs, and a backup per day for seven days. Deleting the folder resets ONE EYE GOD completely.
 
-The action history is append-only. Each line includes the fingerprint of the line before it, and ITACHI checks the chain, so an edited history is detected.
+The action history is append-only. Each line includes the fingerprint of the line before it, and ONE EYE GOD checks the chain, so an edited history is detected.
 
 ## Phone and cloud node
 

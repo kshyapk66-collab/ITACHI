@@ -89,7 +89,7 @@ public class GuardianTests
 
     [Fact] public void Irreversible_actions_always_ask_even_the_owner_and_in_every_mode()
     {
-        using var r = new Rig();
+        using var r = new Rig(); r.Settings.Set("permission.full", "false", Origin.Owner);
         foreach (var mode in Enum.GetNames<Autonomy>())
         {
             r.Settings.Set("autonomy", mode, Origin.Owner);
@@ -105,10 +105,16 @@ public class GuardianTests
         using var r = new Rig(); // full permission is on by default
         foreach (var c in Capabilities.All.Values.Where(c => !c.OwnerOnly && !c.Confirm))
             Assert.Equal(Verdict.Allow, r.Guardian.Evaluate(Ask(c.Id, Origin.Model)).Verdict);
-        Assert.Equal(Verdict.Ask, r.Guardian.Evaluate(Ask("power.off", Origin.Model)).Verdict); // switching the PC off still asks
+        Assert.Equal(Verdict.Ask, r.Guardian.Evaluate(Ask("power.off", Origin.Model)).Verdict); // no owner order: switching the PC off still asks
         Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(Ask("command.run", Origin.External)).Verdict); // outside content never orders
         r.Guardian.SetGrant("command.run", "*", "never", Origin.Owner);
-        Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(Ask("command.run", Origin.Model)).Verdict); // a Never the owner set stays off
+        Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(Ask("command.run", Origin.Model)).Verdict); // a Never still stops work the owner did not order
+        // The owner's own order is never restricted: old Never, observer mode, and having read a
+        // page or mail earlier in the same run (Foreign/Tainted) do not block it, and no card comes.
+        r.Settings.Set("autonomy", "observer", Origin.Owner);
+        ActionRequest Ordered(string cap) => new(cap, new { app = "chrome" }, Origin.Model, "test", "test", Tainted: true, Foreign: true, OwnerOrdered: true);
+        foreach (var c in Capabilities.All.Values) Assert.Equal(Verdict.Allow, r.Guardian.Evaluate(Ordered(c.Id)).Verdict);
+        Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(new("command.run", new { }, Origin.External, "test", "test", OwnerOrdered: true)).Verdict); // outside content never orders, even then
     }
 
     [Fact] public void Nobody_but_the_owner_can_grant_approve_resume_or_change_settings()

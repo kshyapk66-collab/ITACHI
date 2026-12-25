@@ -111,14 +111,14 @@ public class LiveVoiceTests : IDisposable
 
     [Fact] public async Task The_owner_switches_the_Sharingan_on_by_voice_and_the_model_stays_silent()
     {
-        g.Script = async (w, _) => { await FakeGemini.Send(w, Heard("मांगेक्यो ")); await FakeGemini.Send(w, Heard("शारिंगन मोड ऑन।")); await FakeGemini.Send(w, Says("Sharingan is active, sir.")); await FakeGemini.Send(w, FakeGemini.Sound()); await Task.Delay(150); await FakeGemini.Send(w, Over); };
-        await v.Listen(); await Until(() => k.Assistant.Mangekyo, "the eye changes"); await Until(() => Last("itachi").Length > 0, "the turn is stored"); Assert.Equal(0, _out.Samples); Assert.Equal("(Sharingan)", Last("itachi"));
+        g.Script = async (w, _) => { await FakeGemini.Send(w, Heard("Devil ")); await FakeGemini.Send(w, Heard("Eye\u0964")); await FakeGemini.Send(w, Says("Devil Eye is active, sir.")); await FakeGemini.Send(w, FakeGemini.Sound()); await Task.Delay(150); await FakeGemini.Send(w, Over); };
+        await v.Listen(); await Until(() => k.Assistant.Mangekyo, "the eye changes"); await Until(() => Last("itachi").Length > 0, "the turn is stored"); Assert.Equal(0, _out.Samples); Assert.Equal("(DEVIL EYE)", Last("itachi"));
     }
 
     [Fact] public async Task A_command_heard_in_pieces_is_judged_whole()
     {
-        k.Assistant.Eye(true); g.Script = async (w, _) => { await FakeGemini.Send(w, Heard("Sharingan")); await Task.Delay(120); await FakeGemini.Send(w, Heard(" mode off")); await Task.Delay(700); await FakeGemini.Send(w, Over); };
-        await v.Listen(); await Until(() => Last("owner").Contains("off"), "the turn ends"); Assert.False(k.Assistant.Mangekyo); Assert.Equal(1, k.Events.Recent("sharingan", 10).Count(e => e.Payload.Bool("on") == true));
+        k.Assistant.Eye(true); g.Script = async (w, _) => { await FakeGemini.Send(w, Heard("Devil Eye")); await Task.Delay(120); await FakeGemini.Send(w, Heard(" band karo")); await Task.Delay(700); await FakeGemini.Send(w, Over); };
+        await v.Listen(); await Until(() => Last("owner").Contains("band"), "the turn ends"); Assert.False(k.Assistant.Mangekyo); Assert.Equal(1, k.Events.Recent("sharingan", 10).Count(e => e.Payload.Bool("on") == true));
     }
 
     [Fact] public async Task The_first_words_of_an_answer_are_kept_and_answers_do_not_run_together()

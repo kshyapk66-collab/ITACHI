@@ -142,11 +142,17 @@ float lattice(float r, float th, Eye y)
     [unroll] for (int j = 0; j < 12; j++) { float g = y.on[j % 3]; float t = th - j * TAU / 12 + (1 - g) * 1.4; float l = max(abs(r * cos(t) - IN) - lerp(-.02, .017, g), open); d = min(d, l); float2 n = float2(r * sin(t), r * cos(t) - R * g); d = min(d, length(n) - lerp(-.02, .040, g) - .012 * y.m); }
     return min(d, abs(r - R) - lerp(-.02, .016, y.m));
 }
-float inkAt(float2 e, Eye y) { float r = length(e) / .945, th = atan2(e.x, -e.y) - y.ang; if (mood.z > .5) return lattice(r, th, y); return melt(marks(r, th, y.on), wheel(r, th), y.m); }
+float inkAt(float2 e, Eye y)
+{
+    float r = length(e) / .945, th = atan2(e.x, -e.y) - y.ang;
+    Eye god = y; god.on = float3(1, 1, 1); god.m = 1; float divine = lattice(r, th, god);
+    // At rest the golden twelve-line GOD EYE; as the flood rises its lines melt into the DEVIL EYE marks and wheel.
+    return melt(divine, melt(marks(r, th, y.on), wheel(r, th), y.m), ease(y.red) * (1 - saturate(mood.z)));
+}
 float relief(float2 e, Eye y)
 {
     float r = length(e), z = -.30 * (1 - r * r); float hole = lerp(y.pupil, .212, y.red); z -= .20 * smoothstep(hole + .02, hole - .05, r) * (1 - y.m) ;
-    if (y.red > .01) { float d = inkAt(e, y); z += .135 * smoothstep(.022, -.040, d) * y.red * saturate(1 - y.blur * 5) * lerp(smoothstep(.215, .30, r), 1, y.m); float g = .165 * ease((y.m - .72) / .28); z += .05 * sqrt(saturate(1 - r * r / (g * g + 1e-5))) * step(.001, g); }
+    { float d = inkAt(e, y); float form = max(.78, y.red * (1 - saturate(mood.z))); z += .135 * smoothstep(.022, -.040, d) * form * saturate(1 - y.blur * 5) * lerp(smoothstep(.215, .30, r), 1, max(y.m, 1 - y.red)); float g = .165 * ease((y.m - .72) / .28); z += .05 * sqrt(saturate(1 - r * r / (g * g + 1e-5))) * step(.001, g) * y.red; }
     return z * .80;
 }
 // a: ignition, pupil, red flood, voice level    b: fibre turn, focus flash, presence, blur (radians)    c: the three marks, how far they have become the wheel    col: pattern angle, look x, look y
@@ -156,7 +162,7 @@ float4 ps_iris(I i) : SV_Target
     float3 N = float3(p, sqrt(saturate(1 - r0 * r0))), ray = normalize(float3(p * .16, -1)); float sy = sin(col.g), cy = cos(col.g), sx = sin(col.b), cx = cos(col.b);
     float3 F = float3(sy * cx, sx, cy * cx), X = float3(cy, 0, -sy), Y = normalize(float3(0, 1, 0) - F * F.y); X = normalize(X - F * dot(X, F)); float3x3 to = float3x3(X, Y, F);
     float3 n = mul(to, N), v = mul(to, ray), Lw = normalize(float3(-.50, -.62, .60)), L = mul(to, Lw); Eye y; y.ang = col.r; y.red = saturate(a.z * 1.4 - .2); y.m = c.w; y.blur = b.w; y.pupil = a.y; y.on = c.xyz; const float Z0 = .60, RI = .80;
-    float3 glow = lerp(CYAN, float3(1, .10, .10), a.z), k; float lit = .30 + .70 * a.x;
+    float devil = a.z * (1 - saturate(mood.z)); float3 glow = lerp(GOLD, float3(1, .10, .10), devil), k; float lit = .30 + .70 * a.x;
     if (n.z > Z0)
     {
         float3 d = refract(v, n, 1 / 1.22); float3 q = n; float t0 = (n.z - (Z0 + .12)) / max(-d.z, .2); q += d * max(t0, 0); float dt = (.12 + .46) / 30 / max(-d.z, .2); float3 last = q; bool hit = false;
@@ -167,34 +173,35 @@ float4 ps_iris(I i) : SV_Target
         float jag = (f2 - .5) * .34, red = ease((a.z * 1.5 - u - .18 + jag) / .20), front = exp(-pow((a.z * 1.5 - u - .18 + jag) / .07, 2)) * step(.001, a.z) * step(a.z, .995);
         float dif = saturate(dot(nn, L)); float3 H = normalize(L - v);
         // at rest: blue fibres on the wall of the bowl, a deep pupil, one point of light far down in it
-        k = lerp(float3(.006, .050, .170), float3(.05, .36, .92), fib); k = lerp(k, float3(.62, .92, 1.12), saturate(fib * 1.5 - .62) * (1 - u * .55)); k += float3(.40, .85, 1.1) * exp(-pow((u - .14) / .05, 2)) * .40 * (.5 + fib); k *= (.45 + .75 * dif) * lit * (1 + .55 * a.w);
-        k *= lerp(1, .40, ease((r - .62) / .38)); k = lerp(k, float3(.001, .008, .024) + float3(.45, .85, 1.1) * exp(-r * r / (.0016 + .006 * a.w + .02 * b.y)) * a.x * 1.4, smoothstep(a.y + w1, a.y - w1, r)); k += CYAN * exp(-pow((r - a.y) / .016, 2)) * .55 * a.x;
-        if (a.z > .001)
+        k = lerp(float3(.170, .085, .006), float3(.92, .52, .05), fib); k = lerp(k, float3(1.12, .82, .38), saturate(fib * 1.5 - .62) * (1 - u * .55)); k += float3(1.1, .72, .25) * exp(-pow((u - .14) / .05, 2)) * .40 * (.5 + fib); k *= (.45 + .75 * dif) * lit * (1 + .55 * a.w);
+        k *= lerp(1, .40, ease((r - .62) / .38)); k = lerp(k, float3(.024, .012, .001) + float3(1.1, .72, .25) * exp(-r * r / (.0016 + .006 * a.w + .02 * b.y)) * a.x * 1.4, smoothstep(a.y + w1, a.y - w1, r)); k += GOLD * exp(-pow((r - a.y) / .016, 2)) * .55 * a.x;
         {
-            float th = atan2(e.x, -e.y) - col.r, m = c.w; float3 g = lerp(float3(.46, .008, .018), float3(.95, .070, .060), ease((r - .14) / .42)); g *= .80 + .42 * fib; float band = smoothstep(.775 - w1, .775 + w1, r); g = lerp(g, float3(.34, .022, .060) * (.85 + .35 * fib), band * lerp(.62, 1, m));
+            // The form is always present: golden GOD EYE at rest, melting into the red DEVIL EYE as devil rises.
+            float th = atan2(e.x, -e.y) - col.r, m = c.w; float3 g = lerp(lerp(float3(.46, .24, .018), float3(.98, .64, .10), ease((r - .14) / .42)), lerp(float3(.46, .008, .018), float3(.95, .070, .060), ease((r - .14) / .42)), devil); g *= .80 + .42 * fib; float band = smoothstep(.775 - w1, .775 + w1, r); g = lerp(g, lerp(float3(.34, .18, .030), float3(.34, .022, .060), devil) * (.85 + .35 * fib), band * lerp(.62, 1, m));
             float ta = frac(th / TAU * 60), tk = smoothstep(.5 * w1 * 60 / (TAU * max(r, .1)) + .10, .06, abs(ta - .5)), dial = smoothstep(.040, .040 - w1, abs(r - .405)) * tk * saturate(c.z) * (1 - m) * .75;
             float sect = wrap((th - .90) * 3) / 3, ar = smoothstep(.40, .37, abs(sect)), tb = frac(sect / .105 + .5), bow = r - .715 + sect * sect * .10; float scale_ = (smoothstep(.006 + w1, .006, abs(bow)) + smoothstep(.5 * w1 / (.105 * .7) + .07, .05, abs(tb - .5)) * step(0, bow) * smoothstep(.062, .062 - w1, bow)) * ar * ease(m * 2 - 1);
             float ink = 0; int cnt = b.w > .004 ? 12 : 1; [loop] for (int j = 0; j < cnt; j++) { Eye y1 = y; y1.ang += cnt > 1 ? ((j + .5) / cnt - .5) * b.w : 0; ink += smoothstep(w1 * .8, -w1 * .8, inkAt(e, y1)); } ink /= cnt;
             float sh = smoothstep(.05, -.05, inkAt(e + L.xy * .085, y)) * (1 - ink) * saturate(1 - b.w * 5);                                        // the raised marks throw a shadow on the bowl
-            g *= (.52 + .72 * dif) * (1 - .62 * sh); g += float3(1, .16, .10) * exp(-pow((r - .50) / .20, 2)) * .16 * (1 - band); g = lerp(g, float3(.05, .003, .008), saturate(max(dial, scale_)) * .9);
-            float3 metal = float3(.012, .004, .007) + float3(.07, .026, .030) * dif * dif + float3(1, .80, .78) * pow(saturate(dot(nn, H)), 90) * .30 + float3(1, .10, .08) * pow(1 - saturate(nn.z), 1.6) * .85;     // black, polished, edges catching the red around them
-            float hollow = smoothstep(.235, .20, r) * (1 - m); metal = lerp(metal, float3(.006, .001, .002), hollow); g = lerp(g, metal, ink);
-            float ge = .165 * ease((m - .72) / .28), gm = smoothstep(ge + w1, ge - w1, r) * step(.001, ge); g = lerp(g, float3(.95, .060, .055) * (.55 + .70 * dif) + pow(saturate(dot(nn, H)), 24) * .5, gm);
-            g *= 1 + .18 * a.w; g += float3(1, .25, .18) * front * 1.4; k = lerp(k, g, red);
+            g *= (.52 + .72 * dif) * (1 - .62 * sh); g += lerp(float3(1, .66, .16), float3(1, .16, .10), devil) * exp(-pow((r - .50) / .20, 2)) * .16 * (1 - band); g = lerp(g, lerp(float3(.05, .030, .003), float3(.05, .003, .008), devil), saturate(max(dial, scale_)) * .9);
+            float rays = pow(abs(sin(th * 6)), 18) * smoothstep(.16, .52, r) * smoothstep(1.0, .70, r); g += GOLD * rays * (1 - devil) * (.45 + .85 * a.w);
+            float flame = noise(e * 5 + float2(0, -scr.z * 1.35)); g += float3(1, .22, .03) * devil * smoothstep(.42, .96, r) * pow(flame, 3) * 1.5;
+            float3 metal = lerp(float3(.030, .018, .002), float3(.012, .004, .007), devil) + lerp(float3(.16, .10, .020), float3(.07, .026, .030), devil) * dif * dif + float3(1, .86, .62) * pow(saturate(dot(nn, H)), 90) * .30 + lerp(GOLD, float3(1, .10, .08), devil) * pow(1 - saturate(nn.z), 1.6) * .85;     // black, polished, edges catching the red around them
+            float hollow = smoothstep(.235, .20, r) * (1 - m) * devil; metal = lerp(metal, float3(.006, .001, .002), hollow); g = lerp(g, metal, ink);
+            float ge = .165 * ease((m - .72) / .28), gm = smoothstep(ge + w1, ge - w1, r) * step(.001, ge); g = lerp(g, lerp(float3(.98, .66, .10), float3(.95, .060, .055), devil) * (.55 + .70 * dif) + pow(saturate(dot(nn, H)), 24) * .5, gm);
+            g *= 1 + .18 * a.w; g += lerp(float3(1, .72, .25), float3(1, .25, .18), devil) * front * 1.4; k = lerp(k, g, max(red, .94));
         }
         k *= lerp(1, .12, smoothstep(.93, 1.0, r)); k += glow * exp(-pow((r - .985) / .020, 2)) * .55 * lit;                                        // the seat the dome is held in
-        k += lerp(CYAN, float3(1.3, .35, .28), a.z) * b.y * exp(-r * r * 3.2) * .8;
+        k += lerp(float3(1.3, .82, .30), float3(1.3, .35, .28), devil) * b.y * exp(-r * r * 3.2) * .8;
     }
     else
     {   // the ball around it: dark, glossy, with a few fine lines cut into it
-        k = lerp(float3(.008, .030, .068), float3(.050, .006, .012), a.z) * (.5 + 1.6 * saturate(dot(n, L))); float la = atan2(n.x, -n.y) / TAU; float ln = exp(-pow((n.z - .47) / .010, 2)) + .6 * exp(-pow((n.z - .20) / .008, 2)); float tick = smoothstep(.16, .08, abs(frac(la * 48) - .5)) * step(.30, n.z) * step(n.z, .40);
+        k = lerp(float3(.068, .042, .008), float3(.050, .006, .012), devil) * (.5 + 1.6 * saturate(dot(n, L))); float la = atan2(n.x, -n.y) / TAU; float ln = exp(-pow((n.z - .47) / .010, 2)) + .6 * exp(-pow((n.z - .20) / .008, 2)); float tick = smoothstep(.16, .08, abs(frac(la * 48) - .5)) * step(.30, n.z) * step(n.z, .40);
         k += glow * (ln * .55 + tick * .38) * lit; k += glow * .30 * exp(-(Z0 - n.z) / .07) * lit;
     }
     // the dome and the ball share one polished surface, and the room in it stays put while the eye turns under it
     float3 rf = reflect(ray, N); float fr = pow(1 - saturate(N.z), 3); float2 box = float2(dot(rf, normalize(float3(.80, -.60, 0))), dot(rf, normalize(float3(-.42, -.58, .70)))); float2 hl = float2((p.x + .36) * .88 + (p.y + .43) * -.47, (p.y + .43) * .88 + (p.x + .36) * .47);
-    k += float3(1, .99, .98) * smoothstep(1.10, .80, length(hl / float2(.200, .070))) * .95 * lit; float2 h2 = float2(p.x - .34, p.y - .47); k += lerp(float3(.5, .8, 1), float3(1, .62, .58), a.z) * smoothstep(1.2, .2, length(h2 / float2(.11, .040))) * .30 * lit;
+    k += float3(1, .99, .98) * smoothstep(1.10, .80, length(hl / float2(.200, .070))) * .95 * lit; float2 h2 = float2(p.x - .34, p.y - .47); k += lerp(float3(1, .82, .48), float3(1, .62, .58), devil) * smoothstep(1.2, .2, length(h2 / float2(.11, .040))) * .30 * lit;
     float strip = smoothstep(.10, 0, abs(r0 - .90)) * smoothstep(.15, .85, dot(normalize(p + 1e-4), normalize(float2(.45, .89)))); k += glow * strip * .42 * lit; k += lerp(glow, 1, .25) * fr * .75 * lit;
-    if (mood.z > .5) k = lerp(k, float3(k.r, max(k.g, k.r * .64), k.b), a.z);
     float al = smoothstep(1 + w, 1 - w, r0) * col.a * saturate(.25 + a.x * 2) * b.z; return float4(k, .985) * al;
 }
 // The dark rim the cockpit's light sits on. a.x: which edge of the screen (0 top, 1 bottom, 2 left, 3 right)

@@ -2,7 +2,7 @@ using Itachi.Core;
 using Itachi.Core.Store;
 using Itachi.Voice;
 namespace Itachi.VoiceLab;
-/// <summary>How reliably the name wakes ITACHI, and how often other speech does, at several settings. Made-up voices, not a microphone in a room.</summary>
+/// <summary>How reliably the name wakes ONE EYE GOD, and how often other speech does, at several settings. Made-up voices, not a microphone in a room.</summary>
 public static class Calling
 {
     static readonly Lock Ready = new();

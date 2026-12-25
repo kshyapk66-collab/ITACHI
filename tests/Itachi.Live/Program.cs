@@ -66,7 +66,7 @@ public static class Program
         HandsService.InputArmed = true; var hands = new HandsService(new Recorder());
         try
         {
-            await Check("finds and focuses the practice window", async () => { var w = Desk.Find("ITACHI practice window"); return (w != null && await Desk.Focus(h), w?.Title ?? "not found"); });
+            await Check("finds and focuses the practice window", async () => { var w = Desk.Find("ONE EYE GOD practice window"); return (w != null && await Desk.Focus(h), w?.Title ?? "not found"); });
             await Check("presses a button and verifies", async () => { var o = await hands.Press("export settings", h); var l = HandsService.Labels(h); return (o.Ok && o.Verified, o.Message); });
             await Check("pointer arrives before the press", () => Task.FromResult((Moves.IndexOf("press") > 0 && Moves[0] == "box", string.Join(" ", Moves))));
             await Check("partial name finds the right control", async () => { var o = await hands.Press("render", h); return (o.Ok && o.Verified, o.Message); });

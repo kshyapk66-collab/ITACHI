@@ -15,37 +15,32 @@ public class SightTests : IDisposable
     public SightTests() => k = new(_dir, null, _ => [_mind]);
     public void Dispose() { k.Dispose(); try { Directory.Delete(_dir, true); } catch (IOException) { } }
 
+    // Mode words (owner's order, 25 Dec 2026): "Devil Eye" = devil mode on, "God" / "God Eye" = normal.
+    // The old Sharingan / deep focus / god mode words change nothing any more.
     [Theory]
-    [InlineData("Shining on mode on.", true)] // the next two are exactly how the owner was heard on 18 December 2026
-    [InlineData("इताची का शारिंगन, मांगेक्यो शारिंगन मोड ऑन।", true)]
-    [InlineData("Itachi, turn on your Mangekyou Sharingan", true)]
-    [InlineData("Mangekyou Sharingan mode on", true)]
-    [InlineData("mangekyo sharingan", true)]
-    [InlineData("god eye mode active karo", true)] [InlineData("god eye on karo", true)] [InlineData("Sharingan", true)] [InlineData("deep focus on", true)] [InlineData("turn off deep focus", false)] [InlineData("deep focus mode off", false)] [InlineData("I need deep focus music", null)]
-    [InlineData("activate sharingan", true)]
-    [InlineData("sharingan mode on karo", true)]
-    [InlineData("apna mangekyu sharingan chalu kar", true)]
-    [InlineData("मांगेक्यू शारिंगान मोड ऑन कर", true)]
-    [InlineData("मांगे क्यों शारिंगन मोड ऑन", true)]
-    [InlineData("शारिंगन ऑन करो", true)]
-    [InlineData("sharingan off", false)]
-    [InlineData("turn off the Mangekyou Sharingan", false)]
-    [InlineData("sharingan mode band karo", false)]
-    [InlineData("शारिंगन बंद करो", false)]
-    [InlineData("मांगेक्यो शारिंगन मोड ऑफ", false)]
-    [InlineData("what is the sharingan", null)]
-    [InlineData("play a video about the sharingan", null)]
-    [InlineData("the sun is shining on the desk", null)]
-    [InlineData("turn on sharing mode", null)]
-    [InlineData("share the screen", null)]
-    [InlineData("turn on quiet mode", null)]
-    [InlineData("remind me to draw the mangekyou sharingan tomorrow", null)]
-    public void The_Sharingan_switch_is_heard_however_it_is_spelt(string said, bool? on) { Assert.Equal(on, Sharingan.Asked(Router.Strip(said))); if (on != null) Assert.Equal("sharingan", Router.Read(said)?.Name); }
+    [InlineData("Devil Eye", true)] [InlineData("devil eye mode on karo", true)] [InlineData("God, devil eye", true)]
+    [InlineData("apna devil eye chalu kar", true)] [InlineData("डेविल आई", true)]
+    [InlineData("devil eye band karo", false)] [InlineData("devil eye off", false)]
+    [InlineData("God", false)] [InlineData("hey God", false)] [InlineData("God Eye", false)]
+    [InlineData("god eye on karo", false)] [InlineData("god eye mode active karo", false)] [InlineData("गॉड आई", false)]
+    [InlineData("sharingan on", null)] [InlineData("mangekyo sharingan mode on", null)] [InlineData("deep focus on", null)]
+    [InlineData("god mode on karo", null)] [InlineData("one eye god", null)]
+    [InlineData("God, story likho", null)] [InlineData("what is devil eye", null)]
+    [InlineData("devil eye wala wallpaper lagao", null)] [InlineData("play a video about the devil eye", null)]
+    public void Only_devil_eye_and_god_change_the_mode(string said, bool? on) { Assert.Equal(on, Sharingan.Asked(said)); if (on != null) Assert.Equal("sharingan", Router.Read(said)?.Name); }
+
+    [Theory]
+    [InlineData("God, story likho", "story likho")] [InlineData("hey God, chrome kholo", "chrome kholo")] [InlineData("god eye mode on karo", "god eye mode on karo")] [InlineData("God, god eye mode on karo", "god eye mode on karo")]
+    public void God_is_the_wake_word_but_god_eye_is_not_eaten(string said, string rest) => Assert.Equal(rest, Router.Strip(said));
+
+    [Theory]
+    [InlineData("devil eye mode on karo", "devil")] [InlineData("God Eye", "god")] [InlineData("God", "god")]
+    public void The_named_eye_is_known(string said, string kind) { Assert.Equal(kind, Sharingan.Kind(said)); Assert.Equal(kind, Router.Read(said)?.Slots["kind"]); }
 
     [Fact] public async Task The_Sharingan_stays_on_until_it_is_switched_off_and_no_model_is_asked()
     {
-        var r = await k.Assistant.Ask("mangekyou sharingan mode on", "cli", false); Assert.True(r.Ok); Assert.Equal("sharingan", r.Intent); Assert.True(k.Assistant.Mangekyo);
-        await k.Assistant.Ask("sharingan off", "cli", false); Assert.False(k.Assistant.Mangekyo); Assert.Equal(0, _mind.Calls);
+        var r = await k.Assistant.Ask("Devil Eye", "cli", false); Assert.True(r.Ok); Assert.Equal("sharingan", r.Intent); Assert.True(k.Assistant.Mangekyo);
+        await k.Assistant.Ask("God", "cli", false); Assert.False(k.Assistant.Mangekyo); Assert.Equal(0, _mind.Calls);
     }
 
     [Theory]
@@ -143,7 +138,7 @@ public class SightTests : IDisposable
         Assert.True(Onscreen.Wanted("open the skydive one")); Assert.True(Onscreen.Wanted("स्काईडाइव वाला वीडियो चला दो")); Assert.False(Onscreen.Wanted("summarise the newest mail for me")); Assert.False(Onscreen.Wanted("thanks, that was nice")); Assert.False(Onscreen.Wanted("don't open anything"));
     }
 
-    [Theory] // the owner's own words from 18 December, where ITACHI asked instead of doing it
+    [Theory] // the owner's own words from 18 December, where ONE EYE GOD asked instead of doing it
     [InlineData("PDF पर व्यू पे दबा", "View", "button", true)] [InlineData("click on View", "View", "button", true)] [InlineData("उस चैट को खोल दे", "+91 98765 43210", "item", true)] [InlineData("accept all पे क्लिक कर", "Accept all", "button", true)]
     [InlineData("इसको खोल", "Accept all", "button", false)] [InlineData("send कर दे", "Send", "button", false)] [InlineData("click on buy now", "Buy now", "button", false)] [InlineData("delete पे क्लिक कर", "Delete", "menu item", false)] [InlineData("that was nice", "View", "button", false)]
     public void An_order_is_done_without_asking_unless_it_cannot_be_taken_back(string said, string label, string kind, bool done) => Assert.Equal(done, Onscreen.Ordered(said, label, kind));

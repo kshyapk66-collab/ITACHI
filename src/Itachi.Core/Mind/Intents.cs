@@ -85,6 +85,8 @@ public static class Router
     const string N = @"\d+|five|ten|fifteen|twenty|thirty|das|paanch|bees|दस|पांच|पाँच";
     static readonly (string Name, Regex Rx)[] Rules = Daily.First.Concat(new (string, string)[]
     {
+        ("gesture.off", @"^(hand control|gesture( control| mode)?|haath (se )?control|iron man( mode)?|webcam) ?(band|off|stop|roko|बंद|ऑफ)( karo| kar do| kar| do| please)?[.!]*$"),
+        ("gesture.on", @"^(hand control|gesture( control| mode)?|haath (se )?control|iron man( mode)?)( mode)?( on| chalu| start| active)?( karo| kar do| kar| do| please)?[.!]*$|^(haath ke ishaare se|ishaare se) (control|chalao|chalana)( karo| shuru karo)?[.!]*$"),
         ("vision.off", @"^(live vision|vision|screen (dekhna|watching)?) ?(band|off|stop|roko|ruk|बंद|ऑफ)( karo| kar do| kar| do| please)?[.!]*$|^(stop|band karo|roko) (live vision|screen dekhna|watching( the)? screen)[.!]*$|^(screen|स्क्रीन) (dekhna|देखना) (band|बंद) (karo|करो)[.!]*$"),
         ("vision.on", @"^(live vision|vision)( mode)?( on| chalu| start| active)?( karo| kar do| kar| do| please)?[.!]*$|^(screen|स्क्रीन) (dekhte raho|dekho|watch karo|देखते रहो|देखो)( please)?[.!]*$|^(keep )?(watch(ing)? (the |my )?screen|dekhte raho)[.!]*$"),
         ("settings.open", @"^(open |show |go to )?(your |itachi('s)? |the )?(settings|preferences|options|control cent(er|re))( menu| window| page)?( kholo| khol do| lao| dikhao)?[.!]*$|^(settings|सेटिंग्स?|सेटिंग)( menu| मेनू)? (kholo|khol do|lao|dikhao|खोलो|खोल दो|लाओ|दिखाओ)[.!]*$|^(menu|मेनू) (kholo|khol do|lao|खोलो|लाओ)[.!]*$"),
@@ -143,7 +145,7 @@ public static class Router
         ("knowledge", @"^(tell me about|who (is|was|are)|what (is|are|was)( an?| the)?|explain|define)\s+(?<topic>.+?)[?.!]*$|^(?<topic>.+?) (kaun (hai|the|tha|thi)|kya (hai|hota hai|hoti hai)|ke baare mein batao|ke bare me batao|कौन (है|थे|था|थी)|क्या (है|होता है|होती है)|के बारे में बताओ)[?.!।]*$"),
     }).Select(r => (r.Item1, new Regex(r.Item2.Normalize(), O))).ToArray();
 
-    static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?!\w)[ ,.!:।]*)+", O);
+    static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(one eye god|one-eye-god|god(?![ -](?:eye|mode)(?!\w))|गॉड|jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?!\w)[ ,.!:।]*)+", O);
     static readonly Regex Chain = new(@"(?<!\w)(and then|then|after that|aur phir|uske baad|और फिर|उसके बाद)(?!\w)", O);
     static readonly Regex Join = new(@"(?<!\w)(and|aur|और)(?!\w)", O);
     static readonly HashSet<string> HinglishWords = ["hai", "karo", "kar", "kya", "mujhe", "mera", "meri", "kholo", "khol", "ka", "ki", "ke", "ko", "aaj", "kal", "batao", "nahi", "haan", "aur", "mein", "yaad", "kaun", "kahan", "kitna", "raha", "gaya", "gayi", "abhi", "tum", "bhai", "dikhao", "wala", "wali", "chahiye", "dena", "lagao", "band", "ruko", "ruk", "jao", "bas", "chup", "raho"];
@@ -160,7 +162,7 @@ public static class Router
     /// <summary>The separate commands in one request, when every part is clearly a command; otherwise null.</summary>
     public static string[]? Several(string text) => Daily.Split(text);
 
-    public static Intent? Read(string text) => One(Strip(text)) is { Name: not ("knowledge" or "app.open" or "search" or "pick" or "file.open" or "youtube") } i ? i : Visual(Strip(text)) is { } t ? new("explain", Language(text), new() { ["topic"] = t }) : One(Strip(text));
+    public static Intent? Read(string text) => Sharingan.Asked(text) is { } eye ? new("sharingan", Language(text), new() { ["on"] = eye ? "1" : "0", ["kind"] = Sharingan.Kind(text) ?? "" }) : One(Strip(text)) is { Name: not ("knowledge" or "app.open" or "search" or "pick" or "file.open" or "youtube") } i ? i : Visual(Strip(text)) is { } t ? new("explain", Language(text), new() { ["topic"] = t }) : One(Strip(text));
 
     static readonly Regex Looks = new(@"(?<![\w\p{M}])(?:(?:in|with) )?(?:a |an )?(?:visual(?:ly|s|ise|ize)?|विज़?ुअल\S*|विज़?ुली|विजुअली)(?:[ -]?(?:style|way|form|format|mode|manner|view|स्टाइल|तरीके|तरीक़े|फॉर्म|फॉर्मेट|मोड|व्यू))?(?: (?:mein|me|main|se|में|मे|से))?(?![\w\p{M}])".Normalize(), O);
     static readonly Regex Front = new(@"^(?:(?:can|could|will) you |please |mujhe |मुझे |प्लीज़? )*(?:(?:give|show|tell|teach|explain|open|make|get)(?: me| us)? )?(?:(?:the|some|all|full|more|complete) )*(?:(?:information|info|details?|facts|knowledge|everything) )?(?:(?:about|on|of|regarding|for) )?(?:the |an? )?".Normalize(), O);
@@ -184,7 +186,7 @@ public static class Router
 
     static Intent? Match(string t, string lang)
     {
-        if (Sharingan.Asked(t) is { } eye) return new("sharingan", lang, new() { ["on"] = eye ? "1" : "0" });
+        if (Sharingan.Asked(t) is { } eye) return new("sharingan", lang, new() { ["on"] = eye ? "1" : "0", ["kind"] = Sharingan.Kind(t) ?? "" });
         if (Sums.Read(t) is { } sum) return new("sum", lang, new() { ["shown"] = sum.Shown, ["value"] = sum.Value.ToString("R", CultureInfo.InvariantCulture) });
         foreach (var (name, rx) in Rules)
         {

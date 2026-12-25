@@ -51,8 +51,15 @@ public sealed class Ears : IDisposable
         var known = File.ReadLines(Where.Kws("tokens.txt")).Select(l => l.Split(' ')[0]).ToHashSet();
         // Taken from what this model really hears across 15 voices, not from how the name is spelled.
         string[] say = ["▁IT A CH I", "▁IT ▁A R CH I", "▁IT ▁A R CH I E", "▁IT ▁A R CH Y", "▁IT ' S ▁A R CH I", "▁IT AL CH I", "▁IT ▁TA CH I", "▁IT ▁TA UGH T CH Y", "▁IT ▁TA UGH T ▁YOU", "▁IT AL TI", "▁IT ▁A R G Y", "▁IT ▁TA UN CH Y", "▁IT ▁A CH I", "▁AT TA CH I", "▁AT TA CH Y", "▁AT TA CH E", "▁HE Y ▁AT TA CH I", "▁HE Y ▁IT ▁A R CH I", "▁E T A CH I", "▁IT ▁DA R K I",
-            "▁JA V AS", "▁JA R VI S", "▁JA R V IS", "▁JA R V I S", "▁JA V AS T", "▁JA D A VI CE", "▁JE DI VI S", "▁JE T ▁OF ▁HIS", "▁JU D A VI CE", "▁HE Y ▁JA V AS", "▁HE Y ▁JA R VI S", "▁PA Y ▁JA V AS", "▁PA Y ▁JA R VI S"];
-        return string.Join('\n', say.Where(s => s.Split(' ').All(known.Contains)).Select(s => s + (s.Contains("▁J") ? " @JARVIS" : " @ITACHI")));
+            "▁JA V AS", "▁JA R VI S", "▁JA R V IS", "▁JA R V I S", "▁JA V AS T", "▁JA D A VI CE", "▁JE DI VI S", "▁JE T ▁OF ▁HIS", "▁JU D A VI CE", "▁HE Y ▁JA V AS", "▁HE Y ▁JA R VI S", "▁PA Y ▁JA V AS", "▁PA Y ▁JA R VI S",
+            "▁ONE ▁EYE ▁GOD", "▁WON ▁EYE ▁GOD", "▁ONE ▁I ▁GOD", "▁WON ▁I ▁GOD", "▁HE Y ▁ONE ▁EYE ▁GOD", "▁HE Y ▁WON ▁EYE ▁GOD", "▁ONE ▁EYE ▁GA D", "▁WON ▁EYE ▁GA D"];
+        var lines = say.Where(s => s.Split(' ').All(known.Contains)).Select(s => s + (s.Contains("▁J") ? " @JARVIS" : s.Contains("GOD") || s.Contains("GA D") ? " @ONEEYEGOD" : " @ITACHI")).ToList();
+        // "God" alone is the owner's wake word now (25 Dec). It is also an everyday word, so it alone gets a
+        // lower boost and a much higher threshold than the names above: clear, meant "God" wakes it,
+        // "oh god" in passing talk should not. "Hey God" is a little easier, being two words.
+        (string Say, string Tune)[] god = [("▁GOD", " :1.5 #0.25"), ("▁GA D", " :1.5 #0.25"), ("▁HE Y ▁GOD", " :2.0 #0.15"), ("▁HE Y ▁GA D", " :2.0 #0.15")];
+        lines.AddRange(god.Where(g => g.Say.Split(' ').All(known.Contains)).Select(g => g.Say + g.Tune + " @GOD"));
+        return string.Join('\n', lines);
     }
 
     public void Hear(float[] frame)
@@ -85,7 +92,7 @@ public sealed class Whisper(Settings settings) : IDisposable
     static string Exe => Path.Combine(Paths.Models, "bin", "whisper", "Release", "whisper-server.exe"); static string Model => Path.Combine(Paths.Models, "asr", "ggml-large-v3-turbo-q5_0.bin");
     public static bool Installed => File.Exists(Exe) && File.Exists(Model); public bool Running => _p is { HasExited: false };
     // Names the model would otherwise mishear. It is a hint to the recogniser, nothing more.
-    string Hint => "ITACHI, GitHub, Blender, OBS, YouTube, thumbnail, sponsor, render, script. " + settings.Get("voice.words", "");
+    string Hint => "ONE EYE GOD, GitHub, Blender, OBS, YouTube, thumbnail, sponsor, render, script. " + settings.Get("voice.words", "");
 
     public async Task Ready(CancellationToken c = default)
     {
@@ -132,7 +139,7 @@ public sealed class Whisper(Settings settings) : IDisposable
     {
         t = Regex.Replace(t, @"\[[^\]]*\]|\([^)]*\)|♪", "").ReplaceLineEndings(" "); t = Regex.Replace(t, @"\s+", " ").Trim(); if (Regex.IsMatch(t, @"^(thank you( for watching| very much)?|thanks for watching|bye|you|\.+|please subscribe.*|subtitles by.*|धन्यवाद|सब्सक्राइब.*)[.! ।]*$", RegexOptions.IgnoreCase)) return "";
         t = Regex.Replace(t, @"\b(j[ae]r?[vw][iae]s|jarviz|jarvish)\b|जार?्?विस|जार्विस|जारविस|जाविस", "Jarvis", RegexOptions.IgnoreCase);
-        return Regex.Replace(t, @"\b(it+[aā]+[ck]?h?[iey]+|etachi|hitachi|a?tachi|ittaki|itatchi)\b|इटाची|इताची|इट्टाची|ईटाची", "ITACHI", RegexOptions.IgnoreCase);
+        return Regex.Replace(t, @"\b(it+[aā]+[ck]?h?[iey]+|etachi|hitachi|a?tachi|ittaki|itatchi)\b|इटाची|इताची|इट्टाची|ईटाची", "ONE EYE GOD", RegexOptions.IgnoreCase);
     }
     public void Trim(TimeSpan idle) { if (Running && Environment.TickCount64 - _used > idle.TotalMilliseconds) Stop(); }
     public void Stop() { var p = _p; _p = null; if (p is { HasExited: false }) { p.Kill(); p.WaitForExit(3000); } p?.Dispose(); }

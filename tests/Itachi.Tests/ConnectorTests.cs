@@ -10,7 +10,7 @@ using Itachi.Service;
 
 namespace Itachi.Tests;
 
-/// <summary>Answers like Google and GitHub do, so the client can be tested without an account. It proves ITACHI's side only.</summary>
+/// <summary>Answers like Google and GitHub do, so the client can be tested without an account. It proves ONE EYE GOD's side only.</summary>
 sealed class FakeGoogle : IDisposable
 {
     readonly HttpListener _l = new(); public readonly string Url; public readonly List<(string Method, string Path, string Body, string? Auth)> Got = []; public readonly Dictionary<string, object> Mail = []; public object Events = new { items = Array.Empty<object>() };

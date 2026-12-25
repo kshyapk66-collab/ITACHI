@@ -3,26 +3,39 @@ using System.Text.RegularExpressions;
 
 namespace Itachi.Core.Mind;
 
-/// <summary>The owner's own switch for the Mangekyo state. Speech recognition rarely spells it right, so near misses count.</summary>
+/// <summary>The owner's mode switch, by voice (owner's order, 25 Dec 2026): "Devil Eye" turns the red DEVIL EYE
+/// mode on; "God" or "God Eye" brings the normal golden GOD EYE back. No other word changes the mode -
+/// the old Sharingan / deep focus / god mode words no longer do anything. "God" is also the wake word, so
+/// "God, story likho" is a wake plus an order, not a mode change; only "God" said on its own is.</summary>
 public static partial class Sharingan
 {
-    // Heard from the owner on 18 December 2026: "Shining on mode on.", "इताची का शारिंगन, मांगेक्यो शारिंगन मोड ऑन।"
-    [GeneratedRegex(@"(?<!\w)sh?[aeh]+r+[iey]+n+ ?g+[aeou]+n+\w*|(?<!\w)sharing(?: ?gun| ?gan| on)(?= mode)|(?<!\w)sh[ai]+ning? on(?= mode)|(?<!\w)(?:शा?|श्या|सा)रि?ी?[ंनँ]+्?ग[ाे]?न?\w*|(?<!\w)शे?यरिंग ?ग[नण]|(?<!\w)deep focus(?= (?:mode|on|off))|(?<!\w)god ?(?:eye|mode)(?: mode)?|(?<=(?:turn|switch) o(?:n|ff) (?:your |the )?)deep focus", RegexOptions.IgnoreCase)] private static partial Regex Eye();
-    [GeneratedRegex(@"(?<!\w)m[aeu]+n+g[aeiy]* ?k+[yeio]+[aou]*\w*|(?<!\w)magic ?(?:q|cue|kyo)\w*|(?<!\w)म[ाैे]?[ंँन]?्?ग[ेीि]?ं? ?(?:क्?यू?ो?ों?|क्यु|की|को)(?!\w)", RegexOptions.IgnoreCase)] private static partial Regex Wheel();
+    [GeneratedRegex(@"(?<!\w)(?:devil|devel|डेविल)[ -]?(?:eye|i|आई)(?!\w)", RegexOptions.IgnoreCase)] private static partial Regex Devil();
+    [GeneratedRegex(@"(?<!\w)(?:god|गॉड)[ -]?(?:eye|i|आई)(?!\w)", RegexOptions.IgnoreCase)] private static partial Regex GodEye();
+    [GeneratedRegex(@"^\s*(?:hey|ok|okay|hi|arre|suno|अरे|सुनो)?[ ,]*(?:god|गॉड)[ ,.!:।]*$", RegexOptions.IgnoreCase)] private static partial Regex LoneGod();
     [GeneratedRegex(@"(?<!\w)(?:off|deactivate|disable|stop|close|end|band|bandh|hata\w*|normal|बंद|बन्द|ऑफ|ऑफ़|हटा\w*|नॉर्मल|रोक\w*)(?!\w)", RegexOptions.IgnoreCase)] private static partial Regex Off();
     [GeneratedRegex(@"(?<!\w)(?:on|activate\w*|active|enable|start|turn|switch|use|show|mode|chalu|chaalu|dikha\w*|khol\w*|laga\w*|ऑन|ओन|आन|चालू|एक्टिवेट|मोड|शुरू|दिखा\w*|लगा\w*|खोल\w*|जगा\w*)(?!\w)", RegexOptions.IgnoreCase)] private static partial Regex On();
     [GeneratedRegex(@"(?<!\w)(?:what|who|why|how|when|which|tell me|explain|about|video|episode|search|remind|jab|agar|kya|kaise|kyon|क्या|कैसे|क्यों|कौन|जब|अगर|बताओ|वीडियो|सर्च)(?!\w)", RegexOptions.IgnoreCase)] private static partial Regex Talk();
+    // Words that may ride along with the mode words without making it some other sentence.
+    [GeneratedRegex(@"(?<!\w)(?:hey|ok|okay|hi|arre|suno|please|apna|your|the|karo|kar|kardo|do|मेरा|अपना|करो|कर|दो|one eye god|one-eye-god|itachi|itaachi|jarvis|god|गॉड|इताची|इटाची|जार्विस|जारविस)(?!\w)", RegexOptions.IgnoreCase)] private static partial Regex Along();
 
-    /// <returns>True for on, false for off, null when the sentence isn't about the switch.</returns>
+    /// <summary>Which eye was named last: "devil" for DEVIL EYE, "god" for God / God Eye, else null.</summary>
+    public static string? Kind(string text)
+    {
+        var t = text.Normalize(); var d = Devil().Matches(t); var g = GodEye().Matches(t);
+        if (d.Count > 0 && (g.Count == 0 || d[^1].Index > g[^1].Index)) return "devil";
+        return g.Count > 0 || LoneGod().IsMatch(t) ? "god" : null;
+    }
+
+    /// <returns>True for DEVIL EYE mode on, false for back to the normal GOD EYE, null when the sentence isn't about the mode.</returns>
     public static bool? Asked(string text)
     {
-        var t = text.Normalize().Trim(); if (t.Length is 0 or > 120) return null;
-        // "क्यों" is how the recogniser often writes the end of Mangekyo, so that word is taken out before looking for a question.
-        var wheel = Wheel().IsMatch(t); var rest = Wheel().Replace(t, " "); var eye = Eye().IsMatch(rest);
-        if (!eye && !wheel || Talk().IsMatch(rest)) return null; var words = t.Split([' ', ',', '.', '!', '।'], StringSplitOptions.RemoveEmptyEntries).Length; if (words > 14) return null;
-        if (Off().IsMatch(rest)) return false;
-        if (On().IsMatch(Eye().Replace(rest, " "))) return true;
-        return eye && words <= 4 ? true : null; // just the name, the way he says it
+        var t = text.Normalize().Trim(); if (t.Length is 0 or > 120 || Talk().IsMatch(t)) return null;
+        var kind = Kind(t); if (kind == null) return null;
+        // The sentence must be about the mode, not merely mention an eye: after the mode words and the
+        // usual on/off/filler words, almost nothing may be left ("devil eye wala wallpaper lagao" is not it).
+        var rest = Along().Replace(On().Replace(Off().Replace(GodEye().Replace(Devil().Replace(t, " "), " "), " "), " "), " ");
+        if (rest.Split([' ', ',', '.', '!', '।'], StringSplitOptions.RemoveEmptyEntries).Length > 1) return null;
+        return kind == "devil" && !Off().IsMatch(t);
     }
 }
 

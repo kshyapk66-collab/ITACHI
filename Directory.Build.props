@@ -10,8 +10,15 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <WarningsAsErrors>nullable</WarningsAsErrors>
     <Version>1.0.0</Version>
-    <Company>PROJECT ITACHI</Company>
-    <Product>ITACHI</Product>
+    <Company>PROJECT ONE EYE GOD</Company>
+    <Product>ONE EYE GOD</Product>
+    <AssemblyTitle>ONE EYE GOD</AssemblyTitle>
+    <Description>ONE EYE GOD - a Windows voice assistant for English, Hindi and Hinglish</Description>
+    <Copyright>Copyright (c) PROJECT ONE EYE GOD. MIT licensed; see LICENSE and NOTICE.md.</Copyright>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>false</TieredPGO>

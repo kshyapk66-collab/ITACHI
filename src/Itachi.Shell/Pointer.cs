@@ -8,7 +8,7 @@ using Windows.UI.Composition;
 namespace Itachi.Shell;
 
 /// <summary>
-/// ITACHI's own cursor and the marks it makes. This is a drawing, not a second Windows pointer: it shows intent before
+/// ONE EYE GOD's own cursor and the marks it makes. This is a drawing, not a second Windows pointer: it shows intent before
 /// an action happens. Coordinates are physical screen pixels, so it lands correctly at any scaling on any monitor.
 /// </summary>
 public sealed class Pointer : IDisposable
@@ -20,7 +20,7 @@ public sealed class Pointer : IDisposable
     public Pointer(Gpu gpu, Typeset type, Screen d, bool still)
     {
         _gpu = gpu; _type = type; _d = d; _s = d.Scale; _still = still; var c = gpu.Compositor;
-        _win = new(gpu, "ITACHI pointer", d.X, d.Y, d.W, d.H, true);
+        _win = new(gpu, "ONE EYE GOD pointer", d.X, d.Y, d.W, d.H, true);
         _marks = c.CreateContainerVisual(); _marks.RelativeSizeAdjustment = Vector2.One; _win.Root.Children.InsertAtBottom(_marks);
         int z = (int)(44 * _s);
         _cur = c.CreateSpriteVisual(); _cur.Size = new(z, z); _cur.Opacity = 0;

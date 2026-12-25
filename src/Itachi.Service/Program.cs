@@ -15,10 +15,12 @@ public static class Program
     {
         using var one = new Mutex(true, @"Local\ItachiCore-" + Peer.Name, out var mine); if (!mine) return 0;
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Info("FATAL " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("background", e.Exception); e.SetObserved(); };
-        // Only the owner's own ITACHI may touch the PC's power. A trial copy runs on borrowed data or another pipe.
+        // Only the owner's own ONE EYE GOD may touch the PC's power. A trial copy runs on borrowed data or another pipe.
         Itachi.Hands.HandsService.DpiAware(); // physical pixels everywhere, so the cursor lands exactly on the element at any display scaling
         Itachi.Hands.HandsService.InputArmed = true; Itachi.Hands.HandsService.PowerArmed = Environment.GetEnvironmentVariable("ITACHI_DATA") == null && Environment.GetEnvironmentVariable("ITACHI_PIPE") == null;
-        try { var k = new Kernel(Paths.Data); if (Environment.GetEnvironmentVariable("ITACHI_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
+        try { var k = new Kernel(Paths.Data);
+            // Admin power, only when the owner turned it on: restart elevated once, Windows shows its own Yes/No prompt.
+            if (k.Settings.Flag("permission.admin") && !Admin.IsAdmin && Environment.GetEnvironmentVariable("ITACHI_ADMIN_TRIED") == null && Admin.RestartElevated() == null) return 0; if (Environment.GetEnvironmentVariable("ITACHI_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
     }
 }
 
@@ -39,8 +41,10 @@ public sealed class Host : IDisposable
         k.On("panels", a => { k.Panels = (int)(a.Num("n") ?? -1); return Done; }); k.On("warm", _ => { k.Local.Warm(); return Done; }); k.On("continue", async _ => await k.Assistant.Ask("continue", "typed"));
         // The owner clicked a tab or a card in the explainer, or closed it.
         k.On("guide", a => { if (a.Bool("closed") == true) { k.Voice?.Pause(); k.Explainer.Closed(); } else if (k.Explainer.Now != null) { var at = ((int)(a.Num("tab") ?? 0), (int)(a.Num("card") ?? 0)); if (k.Voice != null) _ = k.Voice.Tour(at, "en"); else k.Explainer.Point(at.Item1, at.Item2); } return Done; });
-        k.On("sharingan", a => { k.Assistant.Eye(a.Bool("on") != false); return Done; });
+        k.On("sharingan", a => { k.Assistant.Eye(a.Bool("on") != false, a.Str("kind")); return Done; });
         k.On("stop", _ => { Emergency("a command"); return Done; }); k.On("resume", _ => { k.Guardian.Resume(Origin.Owner); return Done; });
+        k.On("admin.restart", _ => { var why = Admin.RestartElevated(); if (why == null) { k.Pipe.Broadcast("quit"); _ = Task.Delay(600).ContinueWith(t => _quit.TrySetResult()); } return Task.FromResult<object?>(new { ok = why == null, admin = Admin.IsAdmin, why }); });
+        k.On("admin.status", _ => Task.FromResult<object?>(new { admin = Admin.IsAdmin, always = k.Settings.Flag("permission.admin") }));
         k.On("quit", a => { k.Pipe.Broadcast("quit"); _ = Task.Delay(250).ContinueWith(t => _quit.TrySetResult()); return Done; });
         k.On("brief", _ => { var p = k.Plan(); var b = k.Briefer.Start(p, k.Issues(p), null, null); k.Show(b.Scene); return Task.FromResult<object?>(b.Spoken); });
 
@@ -93,7 +97,7 @@ public sealed class Host : IDisposable
         if (a.Str("role") == "shell") { Desk.Own.Add((uint)a.Num("pid")!); _hidden = false; }
         if (a.Str("role") == "shell") Setup(); var animate = k.Settings.Get("startup.sequence", "full"); var quiet = k.Attention.Mode(k.Presence).Mode is not (Quiet.None or Quiet.Break);
         var wake = a.Bool("first") == true && animate != "off" && !quiet && !_greeted; if (a.Bool("first") == true && !wake && a.Str("role") == "shell") _ = Task.Delay(900).ContinueWith(_ => Greet());
-        return Task.FromResult<object?>(new { still = k.Settings.Flag("motion.reduced"), eye = k.Settings.Get("eye", "sharingan"), volume = new { @interface = k.Settings.Number("volume.interface", .7), startup = k.Settings.Number("volume.startup", .8) }, mute = k.Settings.Flag("mute"), wake, sharingan = k.Assistant.Mangekyo, livevision = k.Assistant.LiveVision });
+        return Task.FromResult<object?>(new { still = k.Settings.Flag("motion.reduced"), eye = k.Settings.Get("eye", "devil"), volume = new { @interface = k.Settings.Number("volume.interface", .7), startup = k.Settings.Number("volume.startup", .8) }, mute = k.Settings.Flag("mute"), wake, sharingan = k.Assistant.Mangekyo, livevision = k.Assistant.LiveVision });
     }
 
     /// <summary>The first time, when nothing can think or speak yet, the settings window opens on its first page. Never again once it was shown.</summary>
@@ -124,7 +128,7 @@ public sealed class Host : IDisposable
 
     static async Task Every(TimeSpan t, Func<Task> f, CancellationToken c) { try { while (!c.IsCancellationRequested) { try { await f(); } catch (Exception e) when (e is not OperationCanceledException) { Log.Error("loop", e); } await Task.Delay(t, c); } } catch (OperationCanceledException) { } }
 
-    string[] _words = []; DateTimeOffset _wordsAt;
+    string[] _words = []; DateTimeOffset _wordsAt; DateTimeOffset _lightAt;
     /// <summary>Notices the situation. Titles stay in memory and are not stored.</summary>
     Task Watch()
     {
@@ -133,7 +137,13 @@ public sealed class Host : IDisposable
         var heavy = mode is Quiet.Gaming or Quiet.Recording ? k.Attention.Mode(p).Why ?? "you asked for quiet" : p.RenderingNow && k.Settings.Flag("yield.render") ? "a render is running" : null;
         if (heavy != k.Local.Suspended) { k.Local.Suspend(heavy); k.Events.Publish("model.yielded", new { on = heavy != null, why = heavy }); }
         var hide = mode is Quiet.Recording or Quiet.Privacy; if (hide != _hidden) { _hidden = hide; k.Pipe.Broadcast("hide", new { on = hide }); }
-        k.Local.Trim(TimeSpan.FromMinutes(Profile.Release(k.Settings))); return Task.CompletedTask;
+        k.Local.Trim(TimeSpan.FromMinutes(Profile.Release(k.Settings)));
+        // Resource optimisation: when RAM is nearly full and the owner is not mid-conversation,
+        // ONE EYE GOD gives its model memory back instead of adding to the pressure. Cooldown
+        // stops it thrashing load/unload.
+        if (k.Local.Running && now > k.TalkingUntil && now - _lightAt > TimeSpan.FromMinutes(10) && Resources.MemoryLoadPercent() >= 92)
+        { _lightAt = now; k.Local.Trim(TimeSpan.Zero); Log.Info("RAM pressure: local model released to lighten the PC"); }
+        return Task.CompletedTask;
     }
 
     /// <summary>Once in a while: is anything going wrong, is it time for something, is the owner drifting?</summary>
@@ -166,7 +176,11 @@ public sealed class Host : IDisposable
     Task Care()
     {
         var dir = Paths.In("backups"); Directory.CreateDirectory(dir); var f = Path.Combine(dir, $"itachi-{k.Clock.Now.LocalDateTime:yyyy-MM-dd}.db"); if (!File.Exists(f)) k.Db.BackupTo(f);
-        foreach (var old in new DirectoryInfo(dir).GetFiles("itachi-*.db").OrderByDescending(x => x.Name).Skip(7)) old.Delete(); k.Events.Prune(TimeSpan.FromDays(14), TimeSpan.FromDays(90)); return Task.CompletedTask;
+        foreach (var old in new DirectoryInfo(dir).GetFiles("itachi-*.db").OrderByDescending(x => x.Name).Skip(7)) old.Delete(); k.Events.Prune(TimeSpan.FromDays(14), TimeSpan.FromDays(90));
+        // Auto-sync only when the owner set a folder AND turned it on; never silently.
+        if (k.Settings.Flag("sync.auto") && SyncData.Folder(k, null) is { } folder && Directory.Exists(folder))
+            try { Log.Info(SyncData.Export(k, folder)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Info("auto-sync: " + e.Message); }
+        return Task.CompletedTask;
     }
 
     public void Dispose() { _stop.Cancel(); _keys?.Dispose(); (k.Voice as IDisposable)?.Dispose(); k.Dispose(); }

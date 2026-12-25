@@ -3,7 +3,7 @@
 param([int]$Minutes = 30, [string]$Out = "soak.csv", [string]$App = "$PSScriptRoot\..\dist\app")
 if (-not $env:ITACHI_PIPE) { throw "Set ITACHI_PIPE to a test pipe first." }
 $ask = "what should I do today", "what's blocking me", "which sponsors need a reply", "what time is it", "aaj kya karna hai", "how much work is left", "remind me to check the soak test", "I finished check the soak test", "show my sponsorships", "what happens if I delay the script"
-$procs = { Get-Process ItachiCore, Itachi -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*ITACHI*" } }
+$procs = { Get-Process ItachiCore, Itachi -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*ONE EYE GOD*" } }
 $last = @{}; $n = 0; $bad = 0; $times = @(); $end = (Get-Date).AddMinutes($Minutes); "time,process,workingMB,privateMB,handles,threads,cpuPercent" | Set-Content $Out
 while ((Get-Date) -lt $end) {
     foreach ($q in $ask) { $w = [Diagnostics.Stopwatch]::StartNew(); $r = & "$App\itachi-cli.exe" ask $q 2>&1 | Out-String; $n++; if ($LASTEXITCODE -ne 0) { $bad++; "$q -> $r" | Add-Content "$Out.errors" } elseif ($r -match '\[[\w.]+, ([\d.]+) ms') { $times += [double]$Matches[1] }; Start-Sleep -Milliseconds 400 }

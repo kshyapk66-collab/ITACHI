@@ -16,7 +16,7 @@ public static class Media
     public static IEnumerable<string> Folders(Kernel k) => (k.Settings.Get("recordings.folders") is { Length: > 0 } s ? s.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [Environment.GetFolderPath(Environment.SpecialFolder.MyVideos)]).Where(Directory.Exists);
 
     internal static List<FileInfo> Latest(Kernel k, DateTime? day, EnumerationOptions opt) => [.. Folders(k).SelectMany(d => new DirectoryInfo(d).EnumerateFiles("*", opt)).Where(x => Kinds.Contains(x.Extension.ToLowerInvariant()) && (day == null || x.LastWriteTime.Date == day)).OrderByDescending(x => x.LastWriteTime).Take(4)];
-    /// <summary>The newest recording that isn't one of ITACHI's own edited copies.</summary>
+    /// <summary>The newest recording that isn't one of ONE EYE GOD's own edited copies.</summary>
     public static FileInfo? Newest(Kernel k) => Latest(k, null, new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true }).FirstOrDefault(f => !f.Name.Contains(".tight"));
 
     public static Reply FindRecording(Kernel k, string when, string lang)

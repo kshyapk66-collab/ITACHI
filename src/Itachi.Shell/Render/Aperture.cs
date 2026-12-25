@@ -14,7 +14,7 @@ namespace Itachi.Shell.Render;
 public enum Optic { Gone, Waking, Opening, Standard, Deepening, Deep, Closing }
 
 /// <summary>
-/// ITACHI's optical core. It renders only while on screen; when it is gone its swap chain is released. It is told what
+/// ONE EYE GOD's optical core. It renders only while on screen; when it is gone its swap chain is released. It is told what
 /// the system is doing and has no way to pretend.
 /// </summary>
 public sealed class Aperture : IDisposable

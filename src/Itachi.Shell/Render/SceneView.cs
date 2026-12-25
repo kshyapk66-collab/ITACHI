@@ -158,7 +158,7 @@ public sealed class SceneView
 
     static string Short(double v) => Math.Abs(v) >= 1e6 ? (v / 1e6).ToString("0.#", CultureInfo.InvariantCulture) + "M" : Math.Abs(v) >= 1e4 ? (v / 1e3).ToString("0.#", CultureInfo.InvariantCulture) + "K" : v.ToString("#,0.#", CultureInfo.InvariantCulture);
 
-    /// <summary>A sentence below the line at the top of the screen. The least ITACHI can say.</summary>
+    /// <summary>A sentence below the line at the top of the screen. The least ONE EYE GOD can say.</summary>
     void Note()
     {
         var s = Stage; var cx = _w / 2; float y = 54; const float cw = 620;

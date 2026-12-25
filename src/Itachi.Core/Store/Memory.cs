@@ -12,7 +12,7 @@ public sealed record Fact(string Id, string Entity, string Key, string Value, Ce
 public sealed record Contradiction(Fact Current, Fact Incoming);
 
 /// <summary>
-/// What ITACHI knows, as facts about connected entities. Nothing is overwritten: a correction replaces a fact and keeps
+/// What ONE EYE GOD knows, as facts about connected entities. Nothing is overwritten: a correction replaces a fact and keeps
 /// the old one with the reason, so "why do you think that?" always has an answer.
 /// </summary>
 public sealed partial class Memory(Db db, EventLog events, IClock clock)
@@ -104,7 +104,7 @@ public sealed partial class Memory(Db db, EventLog events, IClock clock)
 
     public bool Forget(string factId, Origin by)
     {
-        if (by != Origin.Owner) throw new UnauthorizedAccessException("Only the owner can make ITACHI forget.");
+        if (by != Origin.Owner) throw new UnauthorizedAccessException("Only the owner can make ONE EYE GOD forget.");
         var ok = false;
         db.Tx(() =>
         {
@@ -119,15 +119,32 @@ public sealed partial class Memory(Db db, EventLog events, IClock clock)
 
     public List<(Entity Entity, Fact Fact)> Search(string query, int limit = 8)
     {
-        var terms = Norm(query).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(t => t.Length > 1).Take(12).Select(t => $"\"{t}\"*").ToArray();
-        if (terms.Length == 0) return [];
-        return [.. db.Query("SELECT f.* FROM facts_fts x JOIN facts f ON f.id=x.id WHERE facts_fts MATCH $q AND f.replaced_by IS NULL ORDER BY bm25(facts_fts) LIMIT $limit",
-            new { q = string.Join(" OR ", terms), limit }, MapF).Select(f => (ById(f.Entity)!, f))];
+        var words = Norm(query).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(t => t.Length > 1).Take(12).ToArray();
+        if (words.Length == 0) return [];
+        var terms = words.Select(t => $"\"{t}\"*").ToArray();
+        var found = db.Query("SELECT f.* FROM facts_fts x JOIN facts f ON f.id=x.id WHERE facts_fts MATCH $q AND f.replaced_by IS NULL ORDER BY bm25(facts_fts) LIMIT $limit",
+            new { q = string.Join(" OR ", terms), limit = Math.Max(limit * 4, 24) }, MapF);
+        if (found.Count == 0)
+        {
+            // FTS found nothing (odd spelling, partial word): fall back to a plain substring scan.
+            var like = "%" + words.OrderByDescending(w => w.Length).First() + "%";
+            found = db.Query("SELECT f.* FROM facts f WHERE f.replaced_by IS NULL AND (lower(f.key) LIKE $like OR lower(f.value) LIKE $like) ORDER BY f.updated DESC LIMIT $limit",
+                new { like, limit = Math.Max(limit * 4, 24) }, MapF);
+        }
+        // Re-rank: exact term hits first, then the owner's own confirmed facts, confidence and recency.
+        var now = clock.Now;
+        double Score(Fact f)
+        {
+            var hay = Norm((ById(f.Entity)?.Name ?? "") + " " + f.Key + " " + f.Value);
+            var hits = words.Count(w => hay.Split(' ').Any(h => h.StartsWith(w)));
+            return hits * 10 + Rank(f) / 10.0 + f.Confidence * 2 - Math.Min(3, (now - f.Updated).TotalDays / 90);
+        }
+        return [.. found.OrderByDescending(Score).Take(limit).Select(f => (ById(f.Entity)!, f))];
     }
 
     public string Export()
     {
-        var b = new StringBuilder("# What ITACHI remembers\n");
+        var b = new StringBuilder("# What ONE EYE GOD remembers\n");
         foreach (var e in Entities())
         {
             var facts = db.Query("SELECT * FROM facts WHERE entity=$id ORDER BY key, created", new { id = e.Id }, MapF);

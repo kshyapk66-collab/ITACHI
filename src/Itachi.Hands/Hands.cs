@@ -29,7 +29,7 @@ public interface IPointer { int Move(int x, int y); void Press(); void Scroll(in
 public sealed partial class HandsService(IPointer? pointer = null)
 {
     static readonly int[] Pressable = [UIA_ControlTypeIds.UIA_ButtonControlTypeId, UIA_ControlTypeIds.UIA_HyperlinkControlTypeId, UIA_ControlTypeIds.UIA_MenuItemControlTypeId, UIA_ControlTypeIds.UIA_TabItemControlTypeId, UIA_ControlTypeIds.UIA_CheckBoxControlTypeId, UIA_ControlTypeIds.UIA_RadioButtonControlTypeId, UIA_ControlTypeIds.UIA_ListItemControlTypeId, UIA_ControlTypeIds.UIA_ComboBoxControlTypeId, UIA_ControlTypeIds.UIA_SplitButtonControlTypeId, UIA_ControlTypeIds.UIA_TreeItemControlTypeId, UIA_ControlTypeIds.UIA_EditControlTypeId, UIA_ControlTypeIds.UIA_DocumentControlTypeId, UIA_ControlTypeIds.UIA_DataItemControlTypeId];
-    /// <summary>Programs whose job is guarding something. ITACHI points at them but never presses.</summary>
+    /// <summary>Programs whose job is guarding something. ONE EYE GOD points at them but never presses.</summary>
     static readonly string[] Protected = ["consent", "credentialuibroker", "logonui", "1password", "bitwarden", "keepass", "keepassxc", "windowssecurity", "sechealthui", "easyanticheat", "beservice", "vgtray", "lockapp"];
     static readonly SemaphoreSlim One = new(1);
     /// <summary>Per-monitor DPI awareness, so rectangles, cursor and clicks all speak physical pixels at any display scaling.</summary>
@@ -37,11 +37,22 @@ public sealed partial class HandsService(IPointer? pointer = null)
 
     static void Guard(nint h)
     {
-        if (!InputArmed) throw new InvalidOperationException("Control of windows is off in this copy of ITACHI.");
+        if (!InputArmed) throw new InvalidOperationException("Control of windows is off in this copy of ONE EYE GOD.");
         var w = Desk.Of(h);
         if (Desk.Own.Contains(w.Pid)) throw new InvalidOperationException("That's my own window; only you can press things there.");
-        if (w.Path == null) throw new InvalidOperationException("That window runs with higher privileges than mine, so Windows won't let me act on it.");
+        if (Desk.AboveUs(w) || w.Path == null) throw new InvalidOperationException($"{Desk.Name(w)} is running in admin mode, so Windows blocks my clicks and typing there. Turn on Admin power in Settings, Permissions (Windows will ask you Yes once), and I can work in it like you do.");
         if (Protected.Contains(w.App.ToLowerInvariant())) throw new InvalidOperationException($"{Desk.Name(w)} is a protected app, so I leave it to you.");
+    }
+
+    /// <summary>Persistent focus: before any click/type/key, the target window must really be
+    /// foreground. If ONE EYE GOD's own overlay stole it, wait a beat and take it back; if another
+    /// app is in front, bring the target forward and verify. Never act into the wrong window.</summary>
+    static async Task<bool> EnsureFocus(nint h, CancellationToken c)
+    {
+        if (Desk.ForegroundIs(h)) return true;
+        if (Desk.OwnForeground()) await Task.Delay(350, c);
+        if (Desk.ForegroundIs(h)) return true;
+        return await Desk.Focus(h, c);
     }
 
     // ---------------------------------------------------------------- finding
@@ -125,9 +136,10 @@ public sealed partial class HandsService(IPointer? pointer = null)
             if (Win.LastInput() != input) { pointer?.Clear(); return new(false, "You took over, so I stopped."); }
             if (!Still(t) && await Task.Run(() => Again(t), c) is { } moved) { t = moved; if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); } } // a new message can push a chat down while the pointer is on its way
             if (!Still(t)) { pointer?.Clear(); return new(false, $"“{short_}” moved or changed before I could press it, so I didn't."); }
+            if (!await EnsureFocus(t.Window, c)) { pointer?.Clear(); return new(false, "I couldn't keep that window in front, so I didn't press anything."); }
             c.ThrowIfCancellationRequested(); pointer?.Press();
             var own = t.Element != null && t.Kind is not ("row" or "text") && Invoke(t.Element); if (!own && !await Click(t, c)) { pointer?.Clear(); throw new InvalidOperationException("Something is covering it."); } var how = own ? "its own action" : "a click"; _sight = null;
-            async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before) return true; } return false; }
+            async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || !Desk.ForegroundIs(t.Window) || Snapshot(t.Window) != before) return true; } return false; }
             var seen = await Changed(own && t.Kind == "link" ? 10 : 14);
             // Some pages only answer a real click. Opening the same link again is harmless; pressing a button twice might not be.
             if (!seen && own && t.Kind is ("link" or "item") && Still(t) && await Click(t, c)) { how = "a click"; seen = await Changed(14); }
@@ -135,6 +147,38 @@ public sealed partial class HandsService(IPointer? pointer = null)
             if (!seen && await Task.Run(() => Again(t), c) is { } fresh && await Click(fresh, c)) { t = fresh; how = "a click, second try"; seen = await Changed(14); }
             pointer?.Clear();
             return new(true, seen ? $"Pressed {short_}." : $"I pressed {short_}, but I can't see that anything changed.", seen, new { t.Name, t.Kind, how, found = t.Method, at = new { x = t.Cx, y = t.Cy } });
+        }
+        finally { One.Release(); }
+    }
+
+    /// <summary>Clicks an exact point seen in a screenshot. Screenshot pixels and click pixels are the
+    /// same physical map (per-monitor DPI awareness), across every monitor: the point is verified -
+    /// window on top there, cursor landed there - before the click, and the screen is checked after.
+    /// This is for things UI Automation cannot name: video players, canvases, games, timelines.</summary>
+    public async Task<Outcome> PressAt(int x, int y, string what, CancellationToken c = default)
+    {
+        await One.WaitAsync(c);
+        try
+        {
+            var p = new Point { X = x, Y = y };
+            var top = Win.GetAncestor(Win.WindowFromPoint(p), 2);
+            if (top == 0) return new(false, $"Nothing is at {x},{y} on the screen.");
+            Guard(top);
+            if (!await Desk.Focus(top, c)) return new(false, "I couldn't bring that window to the front.");
+            await Task.Delay(120, c);
+            // The window may have moved when it came to the front; the point must still be inside it.
+            top = Win.GetAncestor(Win.WindowFromPoint(p), 2);
+            var t = new Target(what, "point", x - 4, y - 4, 8, 8, 1, "vision") { Window = top };
+            var before = Snapshot(top); var title = Win.Title(top); var input = Win.LastInput();
+            if (pointer != null) { pointer.Mark("box", t, what); await Task.Delay(pointer.Move(x, y) + 40, c); }
+            if (Win.LastInput() != input) { pointer?.Clear(); return new(false, "You took over, so I stopped."); }
+            if (!await EnsureFocus(top, c)) { pointer?.Clear(); return new(false, "I couldn't keep that window in front, so I didn't click."); }
+            pointer?.Press();
+            if (!await Click(t, c)) { pointer?.Clear(); return new(false, $"Something is covering {what} at {x},{y}, so I didn't click."); }
+            var seen = false;
+            for (int i = 0; i < 14 && !seen; i++) { await Task.Delay(110, c); seen = Win.Title(top) != title || !Desk.ForegroundIs(top) || Snapshot(top) != before; }
+            pointer?.Clear();
+            return new(true, seen ? $"Clicked {what} at {x},{y}." : $"I clicked {what} at {x},{y}, but I can't see that anything changed. Look again before trying more.", seen, new { x, y, what });
         }
         finally { One.Release(); }
     }
@@ -154,7 +198,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         try
         {
             var h = window != 0 ? window : Win.GetForegroundWindow(); Guard(h); IUIAutomationElement? el = null; Target? target = null; var search = false;
-            if (window != 0 && !await Desk.Focus(h, c)) return new(false, "I couldn't bring that window to the front.");
+            if (!await EnsureFocus(h, c)) return new(false, "I couldn't bring that window to the front.");
             if (field != null)
             {
                 var (t, _) = await Find(field, h, true, false, c);
@@ -197,7 +241,17 @@ public sealed partial class HandsService(IPointer? pointer = null)
                 var clicked = await Click(target, c);
                 try { target.Element!.SetFocus(); } catch (COMException) { }
                 await Task.Delay(clicked ? 140 : 80, c);
-                if (Win.GetForegroundWindow() != h && !await Desk.Focus(h, c)) return new(false, "I couldn't keep that window in front to type in it.");
+                if (!await EnsureFocus(h, c)) return new(false, "I couldn't keep that window in front to type in it.");
+                // Verify a real editable control has focus; if not, click another point inside the field.
+                IUIAutomationElement? probe = null; try { probe = Uia.Auto.GetFocusedElement(); } catch (COMException) { }
+                if (!Editable(probe))
+                {
+                    var shifted = target with { X = target.X + Math.Max(4, target.W / 4) };
+                    await Click(shifted, c);
+                    try { target.Element!.SetFocus(); } catch (COMException) { }
+                    await Task.Delay(120, c);
+                    if (!await EnsureFocus(h, c)) return new(false, "I couldn't keep that window in front to type in it.");
+                }
             }
             try { el = Uia.Auto.GetFocusedElement(); } catch (COMException) { }
             el ??= target?.Element;
@@ -214,7 +268,13 @@ public sealed partial class HandsService(IPointer? pointer = null)
             foreach (var part in text.Chunk(4))
             {
                 c.ThrowIfCancellationRequested();
-                if (Win.GetForegroundWindow() != h) { pointer?.Clear(); return new(false, "The window changed while I was typing, so I stopped."); }
+                if (!Desk.ForegroundIs(h))
+                {
+                    // Our own overlay popping up must not kill typing: take focus back and continue.
+                    // The owner genuinely switching apps still stops us.
+                    if (Desk.OwnForeground() && await EnsureFocus(h, c)) { if (target != null) { try { target.Element!.SetFocus(); } catch (COMException) { } await Task.Delay(80, c); } }
+                    else { pointer?.Clear(); return new(false, "The window changed while I was typing, so I stopped."); }
+                }
                 var keys = new List<Win.INPUT>(); foreach (var ch in part) if (ch == '\n') { keys.Add(Vk(0x10, false)); keys.Add(Vk(0x0D, false)); keys.Add(Vk(0x0D, true)); keys.Add(Vk(0x10, true)); } else if (ch >= ' ') { keys.Add(Uni(ch, false)); keys.Add(Uni(ch, true)); } // Shift+Enter: a new line in Notepad and in chat boxes, never a send
                 if (keys.Count > 0 && Win.SendInput((uint)keys.Count, [.. keys], Marshal.SizeOf<Win.INPUT>()) != keys.Count) { pointer?.Clear(); return new(false, $"Windows blocked the keystrokes (error {Marshal.GetLastWin32Error()})."); }
                 await Task.Delay(14, c);
@@ -262,7 +322,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         catch (COMException) { return false; }
     }
 
-    /// <summary>Presses a key combination such as ctrl+s. Combinations that answer ITACHI's own questions are refused.</summary>
+    /// <summary>Presses a key combination such as ctrl+s. Combinations that answer ONE EYE GOD's own questions are refused.</summary>
     public async Task<Outcome> Keys(string combo, nint window = 0, CancellationToken c = default)
     {
         var names = combo.ToLowerInvariant().Split('+', StringSplitOptions.TrimEntries); var h = window != 0 ? window : Win.GetForegroundWindow(); Guard(h);
@@ -284,7 +344,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
     static bool Still(Target t)
     {
         if (t.Element == null) return Win.GetWindowRect(t.Window, out _) && Win.GetForegroundWindow() == t.Window;
-        try { var r = t.Element.CurrentBoundingRectangle; return t.Element.CurrentName == t.Name && t.Element.CurrentIsEnabled != 0 && Math.Abs(r.left - t.X) < 6 && Math.Abs(r.top - t.Y) < 6; } catch (COMException) { return false; }
+        try { var r = t.Element.CurrentBoundingRectangle; return Desk.ForegroundIs(t.Window) && t.Element.CurrentName == t.Name && t.Element.CurrentIsEnabled != 0 && Math.Abs(r.left - t.X) < 6 && Math.Abs(r.top - t.Y) < 6; } catch (COMException) { return false; }
     }
 
     static bool Invoke(IUIAutomationElement e)
@@ -303,7 +363,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
     /// <summary>The real cursor goes to the element's exact centre first and is verified there - position, window on top, and the element under the point - before any click. If the centre is covered, nearby points inside the element are tried the same way. Nothing is clicked blind.</summary>
     static async Task<bool> Click(Target t, CancellationToken c)
     {
-        if (!await Desk.Focus(t.Window, c)) return false;
+        if (!await EnsureFocus(t.Window, c)) return false;
         Win.GetCursorPos(out var home);
         try
         {
@@ -345,7 +405,8 @@ public sealed partial class HandsService(IPointer? pointer = null)
     /// <summary>A cheap fingerprint of what a window shows, so "did it work?" has an answer.</summary>
     static string Snapshot(nint h)
     {
-        var s = new System.Text.StringBuilder(); s.Append(h).Append('|').Append(Win.Title(h));
+        var s = new System.Text.StringBuilder(); s.Append(h).Append('|').Append(Win.Title(h)).Append('|').Append(Desk.FocusedControl(h));
+        try { var foc = Uia.Auto.GetFocusedElement(); if (foc != null) s.Append('|').Append(foc.CurrentName).Append(foc.CurrentControlType); } catch (COMException) { }
         try
         {
             var req = Uia.Auto.CreateCacheRequest(); foreach (var p in new[] { UIA_PropertyIds.UIA_NamePropertyId, UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_PropertyIds.UIA_IsEnabledPropertyId, UIA_PropertyIds.UIA_ToggleToggleStatePropertyId, UIA_PropertyIds.UIA_SelectionItemIsSelectedPropertyId, UIA_PropertyIds.UIA_ExpandCollapseExpandCollapseStatePropertyId }) req.AddProperty(p);

@@ -14,7 +14,7 @@ public sealed record Piece(string Url, long Size, string Sha256, string To, stri
 public sealed record Download(string Id, string Name, string What, string Needs, Piece[] Pieces, int GpuGb = 0);
 
 /// <summary>
-/// The large pieces that make ITACHI work without the internet. Each comes from its own publisher, only when the owner
+/// The large pieces that make ONE EYE GOD work without the internet. Each comes from its own publisher, only when the owner
 /// asks for it, and is used only if its fingerprint is exactly the one listed here.
 /// </summary>
 public sealed class Parts(HttpClient? http = null, Download[]? list = null)
@@ -36,7 +36,7 @@ public sealed class Parts(HttpClient? http = null, Download[]? list = null)
         ], 4),
         new("mind.small", "Offline AI, small", "Gemma 4 E2B. For simple requests; it makes more mistakes.", "An NVIDIA card with 6 GB.", [.. Runner, new(HF + "/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/main/gemma-4-E2B_q4_0-it.gguf", 3349516256, "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634", Small)], 6),
         new("mind.medium", "Offline AI, medium", "Gemma 4 E4B. A middle way.", "An NVIDIA card with 8 GB.", [.. Runner, new(HF + "/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B_q4_0-it.gguf", 5154941280, "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", Medium)], 8),
-        new("mind.large", "Offline AI, large", "Gemma 4 12B, the one ITACHI was built and tested with.", "An NVIDIA card with 12 GB or more.", [.. Runner, new(HF + "/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/main/gemma-4-12b-it-qat-q4_0.gguf", 6975879296, "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b", Large)], 12),
+        new("mind.large", "Offline AI, large", "Gemma 4 12B, the one ONE EYE GOD was built and tested with.", "An NVIDIA card with 12 GB or more.", [.. Runner, new(HF + "/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/main/gemma-4-12b-it-qat-q4_0.gguf", 6975879296, "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b", Large)], 12),
     ];
 
     const int DiskFull = unchecked((int)0x80070070);

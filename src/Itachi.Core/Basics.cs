@@ -17,7 +17,7 @@ public sealed class FakeClock(DateTimeOffset start) : IClock
 /// <summary>Who is speaking. Only <see cref="Owner"/> can approve, grant or change settings.</summary>
 public enum Origin { Owner, System, Model, External }
 
-/// <summary>How sure ITACHI is that something is true. Never collapse these into a plain yes/no.</summary>
+/// <summary>How sure ONE EYE GOD is that something is true. Never collapse these into a plain yes/no.</summary>
 public enum Certainty { Observed, Assumed, Proposed, Confirmed }
 
 public static class Json

@@ -67,7 +67,7 @@ public sealed class Knowledge(Engine e, Words w) : Panel(e, w)
 
 /// <summary>
 /// A topic explained: photographs standing in front of the glass, its facts below them under tabs, and one card lit at a
-/// time, the one ITACHI is talking about and its pointer rests on.
+/// time, the one ONE EYE GOD is talking about and its pointer rests on.
 /// </summary>
 public sealed class GuidePanel(Engine e, Words w) : Panel(e, w)
 {
@@ -145,7 +145,7 @@ public sealed class Approval(Engine e, Words w) : Panel(e, w)
     protected override void Paint() { Head("Needs your approval"); float x = Right ? 28 : 34, y = 50; y += Text(Ask, Role.Title, 22, x, y, W - 74, Tone.Ice, .1f, 4, -18).H + 10; if (Detail.Length > 0) Text(Detail, Role.Body, 16, x, y, W - 74, Tone.Mist, .2f, 8); Button("approve", "Approve", x, H - 62, 130, 38, .4f, true, Tone.Good); Button("decline", "Decline", x + 142, H - 62, 130, 38, .45f); Text("or say yes or no", Role.Body, 14, x + 288, H - 53, 130, Tone.Faint, .5f, 1); }
 }
 
-/// <summary>What ITACHI is doing on the computer, one honest step at a time.</summary>
+/// <summary>What ONE EYE GOD is doing on the computer, one honest step at a time.</summary>
 public sealed class Steps(Engine e, Words w) : Panel(e, w)
 {
     public override string Id => "steps"; public override string Name => "Computer task"; public string Title = ""; public string[] Items = []; public int At; public string State = "working"; protected override bool Live => At < Items.Length && State == "working";
@@ -206,12 +206,12 @@ public sealed class Review(Engine e, Words w, Func<string, bool> on) : Panel(e, 
 {
     public override string Id => "review"; public override string Name => "Controls"; public string[] Sounds = []; public string Playing = "";
     (string Group, (string Id, string Label)[] B, int Cols)[] Groups => [
-        ("Settings", [("settings", "Open Settings - API key, voice, permission")], 1),
+        ("Settings", [("settings", "Open Settings - API key, voice, permission"), ("admin", "Admin power - restart as admin"), ("eye.devil", "Devil Eye"), ("eye.god", "God Eye")], 2),
         ("Show a window", [("show.today", "Today"), ("show.knowledge", "Knowledge"), ("show.steps", "Task"), ("show.research", "Research"), ("show.system", "System"), ("clear", "Close all")], 6),
-        ("Preview its states", [("boot", "Startup"), ("listen", "Listening"), ("speak", "Speaking"), ("work", "Working"), ("deep", E.Original ? "Deep focus" : "Sharingan")], 5),
+        ("Preview its states", [("boot", "Startup"), ("listen", "Listening"), ("speak", "Speaking"), ("work", "Working"), ("deep", "DEVIL EYE")], 5),
         ("Typography", [("type.0", "A  Futuristic"), ("type.1", "B  Cinematic"), ("type.2", "C  Optical")], 3),
-        ("Sounds", [.. Sounds.Select(s => ("sound." + s, s switch { "advanced" => E.Original ? "Deep focus" : "Sharingan", "shift" => "Deepen", _ => char.ToUpper(s[0]) + s[1..] }))], 6),
-        ("Voice and motion", [("wake", "Hear “Jarvis”"), ("still", "Less motion"), ("dim", "Dark visor"), ("mute", "Mute"), ("exit", "Close")], 5)];
+        ("Sounds", [.. Sounds.Select(s => ("sound." + s, s switch { "advanced" => "DEVIL EYE", "shift" => "Deepen", _ => char.ToUpper(s[0]) + s[1..] }))], 6),
+        ("Voice and motion", [("wake", "Hear “God”"), ("still", "Less motion"), ("dim", "Dark visor"), ("mute", "Mute"), ("exit", "Close")], 5)];
     public override void Build() { W = 560; float y = 46; foreach (var g in Groups) y += 22 + (int)Math.Ceiling(g.B.Length / (double)g.Cols) * 36 + 8; H = y + 12; }
     protected override void Paint()
     {

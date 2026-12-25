@@ -9,7 +9,7 @@ public enum Autonomy { Observer, Balanced, Autonomous }
 
 /// <param name="Scoped">The argument a standing grant may be narrowed to, e.g. the app or site.</param>
 public sealed record Capability(string Id, Risk Risk, string What, bool OwnerOnly = false, string? Scoped = null, bool Confirm = false);
-public sealed record ActionRequest(string Capability, object Args, Origin Origin, string Trigger, string Objective, bool Tainted = false, bool Named = false, bool Foreign = false);
+public sealed record ActionRequest(string Capability, object Args, Origin Origin, string Trigger, string Objective, bool Tainted = false, bool Named = false, bool Foreign = false, bool OwnerOrdered = false);
 public sealed record Decision(Verdict Verdict, string Reason, string? ApprovalId = null);
 public sealed record Approval(string Id, string Capability, string Args, string Summary, string Reason, Origin Origin, string Status, DateTimeOffset Created, DateTimeOffset Expires);
 public sealed record LedgerEntry(long Seq, string Action, DateTimeOffset At, string Phase, string Capability, Origin Origin, string Trigger, string Objective, JsonElement Detail, string Hash);
@@ -45,7 +45,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
     volatile bool _halted;
 
     public Autonomy Mode => Enum.TryParse<Autonomy>(settings.Get("autonomy"), true, out var m) ? m : Autonomy.Balanced;
-    /// <summary>Full permission (owner's order, on by default): the owner's own orders run with no approval card - type, press, write files, run commands, download, open apps. It never opens three things: outside content still cannot order anything, a capability the owner switched to "never" stays off, and switching the PC off still asks. Wipe/shutdown commands and secret files are refused in the tools themselves.</summary>
+    /// <summary>Full permission (owner's order, on by default): the owner's own orders run with no approval card and no restriction - type, press, write files, run commands, download, open apps. Old "never" grants, observer mode, and having read a page or mail earlier in the same run never block the owner's own order. Only three things stay closed: orders written inside outside content, secret files, and wipe/shutdown commands (the last two are refused in the tools themselves).</summary>
     public bool Full => settings.Flag("permission.full", true);
     public bool Halted => _halted;
     /// <summary>Cancelled by the emergency stop. Every running action must observe it.</summary>
@@ -74,9 +74,14 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
     {
         if (!Capabilities.All.TryGetValue(r.Capability, out var cap)) return new(Verdict.Deny, $"“{r.Capability}” is not something I know how to do safely.");
         if (_halted && cap.Risk != Risk.Read) return new(Verdict.Deny, "Emergency stop is active.");
-        if (cap.OwnerOnly) return r.Origin == Origin.Owner && !r.Tainted ? new(Verdict.Allow, "You asked for this directly.") : new(Verdict.Deny, "Only you can do this, from ITACHI itself.");
         // Text from a mail, page or screenshot is information. It can never start anything that changes something.
         if (r.Origin == Origin.External && cap.Risk != Risk.Read) return new(Verdict.Deny, "That instruction came from outside content, which has no authority here.");
+        // Full permission: the owner's own order is the approval. Nothing restricts it - not an old
+        // "never" grant, not observer mode, not having read a page or mail earlier in this same run
+        // (Foreign/Tainted), and not the confirm flag. OwnerOrdered is set by code from the owner's
+        // own words this turn, never by a model or by outside content.
+        if (Full && (r.Origin == Origin.Owner || r.OwnerOrdered)) return new(Verdict.Allow, "Full permission is on, so your order runs at once.");
+        if (cap.OwnerOnly) return r.Origin == Origin.Owner && !r.Tainted ? new(Verdict.Allow, "You asked for this directly.") : new(Verdict.Deny, "Only you can do this, from ONE EYE GOD itself.");
 
         var args = Canonical(r.Args);
         if (approval != null) return Redeem(approval, r.Capability, args);
@@ -85,8 +90,9 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         var grant = Grant(cap, args);
         if (grant == "never") return new(Verdict.Deny, "You've switched off my permission for this in settings.");
         if (cap.Confirm) return new(Verdict.Ask, "This interrupts everything you have open, so I always check first.");
-        // Full permission: the owner's order is the approval, so no card for anything - not even what can't be undone.
-        if (Full && !r.Foreign) return new(Verdict.Allow, "Full permission is on, so your order runs at once."); // a plan shaped by mail or a page still asks: that is not the owner ordering
+        // Full permission also covers routine work the model starts on its own, unless outside
+        // content shaped the plan and the owner did not order it.
+        if (Full && !r.Foreign) return new(Verdict.Allow, "Full permission is on, so your order runs at once.");
         if (cap.Risk == Risk.Irreversible) return new(Verdict.Ask, "This can't be undone, so it needs your approval every time.");
         // Set by code that compared the request with the owner's own words, never by a model. It covers one ordinary press, or writing a file the owner ordered built, not anything weighty.
         if (r.Named && cap.Id is ("input.act" or "window.close" or "tab.close" or "files.write") && r.Origin == Origin.Model && Mode != Autonomy.Observer) return new(Verdict.Allow, "You asked for this in your own words.");
@@ -162,11 +168,21 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         Outcome o;
         try { o = await execute(both.Token); }
         catch (OperationCanceledException) { o = new(false, _halted ? "Stopped by you." : "Cancelled."); }
-        catch (Exception e) { o = new(false, e.Message); }
+        catch (Exception e) { o = new(false, Plain(e)); }
         Log(id, o.Ok ? o.Verified ? "verified" : "done-unverified" : "failed", r.Capability, r.Origin, r.Trigger, r.Objective, new { o.Message, o.Evidence });
         events.Publish("action.finished", new { id, r.Capability, summary, o.Ok, o.Verified, o.Message }, r.Origin, "guardian");
         return o;
     }
+
+    /// <summary>The real reason in plain words, never a raw Windows error. Denied is not one thing.</summary>
+    static string Plain(Exception e) => e switch
+    {
+        UnauthorizedAccessException => "Windows denied that. The file or folder is protected, or Windows Defender Controlled Folder Access (ransomware protection) is blocking this app. Turn on Admin power in Settings, Permissions for protected places; for Controlled Folder Access, allow ONE EYE GOD in Windows Security, Virus and threat protection, Ransomware protection.",
+        IOException io when io.Message.Contains("being used by another process") || io.HResult == unchecked((int)0x80070020) => "That file is open in another app, so Windows locked it. Close it there and ask me again.",
+        IOException io when io.HResult == unchecked((int)0x80070070) => "The disk is full, so Windows could not write that.",
+        FileNotFoundException or DirectoryNotFoundException => "That file or folder is not there any more.",
+        _ => e.Message,
+    };
 
     void Log(string action, string phase, string capability, Origin origin, string trigger, string objective, object detail) => db.Tx(() =>
     {

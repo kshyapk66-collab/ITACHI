@@ -52,7 +52,7 @@ public sealed class Kernel : IDisposable
     public Chats Chats { get; }
     public Workflows Workflows { get; }
     public Reminders Reminders { get; }
-    /// <summary>How many of ITACHI's own windows can be closed right now, as the screen reports it; -1 when it doesn't say.</summary>
+    /// <summary>How many of ONE EYE GOD's own windows can be closed right now, as the screen reports it; -1 when it doesn't say.</summary>
     public int Panels { get; set; } = -1;
     public Connectors? Connectors { get; set; }
     public Presence? Presence { get; set; }
@@ -61,7 +61,7 @@ public sealed class Kernel : IDisposable
     public DateTimeOffset Started { get; }
     /// <summary>Until when the screen belongs to the conversation; nothing unprompted may replace an answer being read.</summary>
     public DateTimeOffset TalkingUntil { get; set; }
-    /// <summary>When ITACHI itself last pressed or typed, so its own input isn't mistaken for the owner's presence.</summary>
+    /// <summary>When ONE EYE GOD itself last pressed or typed, so its own input isn't mistaken for the owner's presence.</summary>
     public DateTimeOffset ActedAt { get; set; }
     readonly Dictionary<string, Func<JsonElement, Task<object?>>> _calls = [];
 

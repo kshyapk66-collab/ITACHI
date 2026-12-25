@@ -84,10 +84,11 @@ public sealed class PublicTests : IDisposable
 
     [Fact] public void What_the_owner_does_is_theirs_to_say() { Assert.Equal("", k.Assistant.About); Set("about", "a baker in Pune."); Assert.Equal(": a baker in Pune", k.Assistant.About); }
 
-    [Fact] public async Task The_original_eye_is_never_called_a_Sharingan()
+    [Fact] public async Task The_god_eye_is_the_normal_eye_and_devil_eye_is_the_transformation()
     {
-        Assert.Contains("Sharingan", (await k.Assistant.Ask("deep focus on", "text", false)).Text); await k.Assistant.Ask("deep focus off", "text", false); Set("eye", "original");
-        Assert.Equal("Deep focus.", (await k.Assistant.Ask("deep focus on", "text", false)).Text); Assert.True(k.Assistant.Mangekyo); await k.Assistant.Ask("deep focus off", "text", false); Assert.False(k.Assistant.Mangekyo);
+        Assert.Equal("DEVIL EYE mode.", (await k.Assistant.Ask("devil eye mode on", "text", false)).Text); Assert.True(k.Assistant.Mangekyo);
+        Assert.Equal("GOD EYE.", (await k.Assistant.Ask("devil eye mode off", "text", false)).Text); Assert.False(k.Assistant.Mangekyo);
+        Assert.Equal("GOD EYE mode.", (await k.Assistant.Ask("god eye mode on", "text", false)).Text); Assert.True(k.Assistant.Mangekyo);
     }
 
     // ---- downloads

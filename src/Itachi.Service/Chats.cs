@@ -19,9 +19,9 @@ public sealed class Chats(Kernel k)
     public static readonly object[] Matrix =
     [
         new { service = "ChatGPT", import = "export file (Settings, Data controls, Export)", live = "no", note = "conversations.json or the zip" },
-        new { service = "Claude", import = "export file (Settings, Privacy, Export)", live = "through MCP, when you add ITACHI to Claude Desktop or Claude Code", note = "conversations.json or the zip" },
+        new { service = "Claude", import = "export file (Settings, Privacy, Export)", live = "through MCP, when you add ONE EYE GOD to Claude Desktop or Claude Code", note = "conversations.json or the zip" },
         new { service = "Gemini", import = "Google Takeout, My Activity, Gemini Apps, as JSON", live = "no", note = "Takeout keeps prompts; answers only where Google includes them" },
-        new { service = "Any site", import = "the “Save to ITACHI” browser button", live = "no", note = "saves the page you are on, only when you press it" },
+        new { service = "Any site", import = "the “Save to ONE EYE GOD” browser button", live = "no", note = "saves the page you are on, only when you press it" },
     ];
 
     public (int Added, int Updated, int Skipped) Import(string path)

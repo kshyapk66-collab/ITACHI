@@ -1,4 +1,4 @@
-# Contributing to ITACHI
+# Contributing to ONE EYE GOD
 
 Thank you for helping. Small, focused changes are the easiest to accept.
 

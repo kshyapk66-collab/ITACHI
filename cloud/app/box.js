@@ -1,4 +1,4 @@
-// The same small box ITACHI uses on the PC: HKDF-SHA256 to separate the keys, AES-256-GCM to seal, and the
+// The same small box ONE EYE GOD uses on the PC: HKDF-SHA256 to separate the keys, AES-256-GCM to seal, and the
 // purpose plus number of every message bound into it, so nothing can be replayed as something else.
 const enc = new TextEncoder(), dec = new TextDecoder();
 export const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

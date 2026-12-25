@@ -8,7 +8,7 @@ namespace Itachi.Service;
 public sealed record Workflow(string Name, string[] Steps, int Runs, int Failures);
 
 /// <summary>
-/// The owner's own phrases for several commands in a row. Each step is a sentence ITACHI already understands, checked when
+/// The owner's own phrases for several commands in a row. Each step is a sentence ONE EYE GOD already understands, checked when
 /// it is saved, and each goes through the guardian by itself when it runs; a workflow can't do anything its steps couldn't.
 /// </summary>
 public sealed partial class Workflows(Kernel k)
@@ -51,7 +51,7 @@ public sealed partial class Workflows(Kernel k)
 
     /// <summary>
     /// Two or more openings the owner asked for in the same order, close together, on at least three different days.
-    /// Only commands given to ITACHI are looked at; what happens inside other apps is never recorded.
+    /// Only commands given to ONE EYE GOD are looked at; what happens inside other apps is never recorded.
     /// </summary>
     public string[]? Habit()
     {
@@ -65,7 +65,7 @@ public sealed partial class Workflows(Kernel k)
     }
 }
 
-/// <summary>How much of the PC ITACHI may use. A value the owner set by hand always wins over the profile.</summary>
+/// <summary>How much of the PC ONE EYE GOD may use. A value the owner set by hand always wins over the profile.</summary>
 public static class Profile
 {
     public static readonly string[] Names = ["eco", "balanced", "performance"];

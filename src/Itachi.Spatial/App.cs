@@ -38,7 +38,7 @@ public sealed partial class App : IDisposable
     {
         var s = Screen.Primary; _w = s.W; _h = s.H; _work = new RECT { Right = _w, Bottom = _h }; SystemParametersInfoW(0x30, 0, ref _work, 0);
         _live = !args.Contains("--alone"); _still = !Native.SystemParametersInfo(0x1042, 0, out var anim, 0) || anim == 0;
-        _hub = new(_gpu, "ITACHI V2 hub", -10, -10, 1, 1, true) { OnMessage = Hub }; _canvas = new(_gpu, "ITACHI V2", s.X, s.Y, _w, _h, true);
+        _hub = new(_gpu, "ONE EYE GOD V2 hub", -10, -10, 1, 1, true) { OnMessage = Hub }; _canvas = new(_gpu, "ONE EYE GOD V2", s.X, s.Y, _w, _h, true);
         using var ready = new ManualResetEventSlim();
         _thread = new Thread(() =>
         {
@@ -66,7 +66,7 @@ public sealed partial class App : IDisposable
     {
         var (x, y, _) = Rest; Ui(() =>
         {
-            var t = _eyeTouch = new OverlayWindow(_gpu, "ITACHI eye", (int)x - 36, (int)y - 36, 72, 72, false); var c = _gpu.Compositor; var f = c.CreateSpriteVisual(); f.RelativeSizeAdjustment = Vector2.One; f.Brush = c.CreateColorBrush(Windows.UI.Color.FromArgb(2, 255, 255, 255)); t.Root.Children.InsertAtTop(f);
+            var t = _eyeTouch = new OverlayWindow(_gpu, "ONE EYE GOD eye", (int)x - 36, (int)y - 36, 72, 72, false); var c = _gpu.Compositor; var f = c.CreateSpriteVisual(); f.RelativeSizeAdjustment = Vector2.One; f.Brush = c.CreateColorBrush(Windows.UI.Color.FromArgb(2, 255, 255, 255)); t.Root.Children.InsertAtTop(f);
             t.OnMessage = (m, wp, lp) => m switch { Native.WM_SETCURSOR => Hand(), Native.WM_LBUTTONDOWN => Click(), _ => null };
             nint? Hand() { Native.SetCursor(Native.LoadCursor(0, 32649)); return 1; }
             nint? Click() { var at = Stopwatch.GetTimestamp(); Draw(() => { if (!Late(at)) Act("keys", "hud"); }); return 0; }
@@ -94,7 +94,7 @@ public sealed partial class App : IDisposable
         try
         {
             var r = await _core.Call("hello", new { role = "shell", pid = Environment.ProcessId, first = false, windows = new[] { (long)_canvas.Handle } }); var set = await _core.Call("settings");
-            Draw(() => { if (r.Bool("mute") == true) _s.Muted = true; _wakeOn = Flag(set, "voice.wake", true); _e.Original = r.Str("eye") == "original"; _vision = r.Bool("livevision") == true; if (r.Bool("sharingan") == true && !_held) { _held = true; _heldAt = _now - 60; _eye.Deepen(null); Home(); } _told = -2; TellPanels(); _ = Links(); Log.Info($"core connected, wake word {(_wakeOn ? "on" : "off")}"); });
+            Draw(() => { if (r.Bool("mute") == true) _s.Muted = true; _wakeOn = Flag(set, "voice.wake", true); _e.Original = r.Str("eye") is "god" or "original"; _e.GodMix = _e.Original ? 1 : 0; _vision = r.Bool("livevision") == true; if (r.Bool("sharingan") == true && !_held) { _held = true; _heldAt = _now - 60; _eye.Deepen(null); Home(); } _told = -2; TellPanels(); _ = Links(); Log.Info($"core connected, wake word {(_wakeOn ? "on" : "off")}"); });
         }
         catch (Exception e) { Log.Error("hello", e); }
     }
@@ -200,7 +200,7 @@ public sealed partial class App : IDisposable
     }
     Vector4 Accent => Vector4.Lerp(Tone.Cyan, Tone.Crimson, _e.Crimson);
 
-    /// <summary>What is being said, either side of the eye: yours on the left, ITACHI's on the right, each on its own strip of glass.</summary>
+    /// <summary>What is being said, either side of the eye: yours on the left, ONE EYE GOD's on the right, each on its own strip of glass.</summary>
     void Captions()
     {
         if (_cap.V < .01f) return; float r = _eye.R.V * 1.9f, y = _eye.Y.V;
@@ -269,7 +269,7 @@ public sealed partial class App : IDisposable
     void Rects() { var l = _panels.Where(p => p.Leaving < 0).ToArray(); _rectIds = [.. l.Select(p => p.Id)]; _rects = [.. l.Select(p => p.Bounds)]; TellPanels(); }
     void CloseAll(bool review = true) { var any = false; foreach (var p in _panels) if (p.Leaving < 0 && (review || p is not Review) && !(_hud && Fixed(p.Id))) { if (p is GuidePanel) Unguide(); p.Dismiss(); any = true; } if (any) _s.Play("dismiss"); _mark = null; _cursor = _cursorTo = null; _demoSteps = 0; Rects(); }
 
-    // ---- touch: only ITACHI's own windows take the mouse; the rest of the screen belongs to your apps ----
+    // ---- touch: only ONE EYE GOD's own windows take the mouse; the rest of the screen belongs to your apps ----
     void Touch(Panel p)
     {
         if (_unseen) return;
@@ -277,7 +277,7 @@ public sealed partial class App : IDisposable
         Ui(() =>
         {
             if (_touch.TryGetValue(id, out var o)) { o.Move(x, y, w, h); return; }
-            var t = _touch[id] = new OverlayWindow(_gpu, "ITACHI " + id, x, y, w, h, false); var c = _gpu.Compositor; var f = c.CreateSpriteVisual(); f.RelativeSizeAdjustment = Vector2.One; f.Brush = c.CreateColorBrush(Windows.UI.Color.FromArgb(2, 255, 255, 255)); t.Root.Children.InsertAtTop(f);
+            var t = _touch[id] = new OverlayWindow(_gpu, "ONE EYE GOD " + id, x, y, w, h, false); var c = _gpu.Compositor; var f = c.CreateSpriteVisual(); f.RelativeSizeAdjustment = Vector2.One; f.Brush = c.CreateColorBrush(Windows.UI.Color.FromArgb(2, 255, 255, 255)); t.Root.Children.InsertAtTop(f);
             POINT grab = default; bool held = false, hover = false;
             t.OnMessage = (m, wp, lp) =>
             {
@@ -340,7 +340,7 @@ public sealed partial class App : IDisposable
     public static int Run(string[] args)
     {
         var orders = args.Where(a => !a.StartsWith('-')).ToArray();
-        if (orders.Length > 0) { if (Mutex.TryOpenExisting(@"Local\" + Control, out var it)) { it.Dispose(); return Tell(orders); } Console.WriteLine("ITACHI isn't running."); return 2; }   // a command never claims the name, or it could keep the program itself from starting
+        if (orders.Length > 0) { if (Mutex.TryOpenExisting(@"Local\" + Control, out var it)) { it.Dispose(); return Tell(orders); } Console.WriteLine("ONE EYE GOD isn't running."); return 2; }   // a command never claims the name, or it could keep the program itself from starting
         using var one = new Mutex(true, @"Local\" + Control, out var mine); if (!mine) return Tell(["hud.on"]);
         using var app = new App(args); Program.StayLoaded(); while (Native.GetMessage(out var m, 0, 0, 0) > 0) { Native.TranslateMessage(ref m); Native.DispatchMessage(ref m); } return 0;
     }

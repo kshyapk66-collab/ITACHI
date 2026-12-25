@@ -33,7 +33,7 @@ public sealed class Eyes
         var mic = InUse("microphone"); var cap = InUse("graphicsCaptureProgrammatic").Concat(InUse("graphicsCaptureWithoutBorder")).ToList();
         var recording = mic.Concat(cap).Any(a => Recorders.Any(r => a.Contains(r, StringComparison.OrdinalIgnoreCase)));
         if (now - _heavy > TimeSpan.FromSeconds(20)) { _heavy = now; _rendering = Busy(); _downloading = Downloading(); }
-        var act = f != null && Desk.Own.Contains(f.Pid) ? new Itachi.Core.Mind.Activity(_was, .3, "ITACHI is in front", w) : ActivityReader.Read(w, projectWords, Idle);
+        var act = f != null && Desk.Own.Contains(f.Pid) ? new Itachi.Core.Mind.Activity(_was, .3, "ONE EYE GOD is in front", w) : ActivityReader.Read(w, projectWords, Idle);
         if (act.Kind != _was) { _was = act.Kind; _since = now; }
         return new(now, act, now - _since, recording, _rendering, _downloading, mic.Any(a => !a.Contains("itachi", StringComparison.OrdinalIgnoreCase)), Idle);
     }
@@ -110,6 +110,28 @@ public static class Ocr
         var (sw, sh) = Screen; x = Math.Clamp(x, 0, Math.Max(0, sw - 8)); y = Math.Clamp(y, 0, Math.Max(0, sh - 8)); w = Math.Clamp(w, 8, sw - x); h = Math.Clamp(h, 8, sh - y);
         using var bmp = SoftwareBitmap.CreateCopyFromBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(Grab(x, y, w, h)), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Ignore);
         await using var f = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite); var e = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, f.AsRandomAccessStream()); e.SetSoftwareBitmap(bmp); await e.FlushAsync();
+    }
+
+    /// <summary>One full-screen frame plus a cheap fingerprint of it, so live vision can tell at once
+    /// whether anything on screen actually changed and skip sending the same picture again.</summary>
+    public static (string Hash, byte[] Pixels, int W, int H) Frame()
+    {
+        var (w, h) = Screen; var px = Grab(0, 0, w, h); ulong hash = 14695981039346656037UL;
+        // Sampled FNV-1a: every 61st byte is plenty to catch a real change and costs almost nothing.
+        for (int i = 0; i < px.Length; i += 61) { hash ^= px[i]; hash *= 1099511628211UL; }
+        hash ^= (ulong)w; hash *= 1099511628211UL; hash ^= (ulong)h;
+        return (hash.ToString("x16"), px, w, h);
+    }
+    /// <summary>Encodes pixels already grabbed, so a changed frame is captured once and used as-is.</summary>
+    public static async Task<byte[]> Encode(byte[] px, int w, int h, bool jpeg)
+    {
+        using var bmp = SoftwareBitmap.CreateCopyFromBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(px), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Ignore);
+        using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+        var e = await BitmapEncoder.CreateAsync(jpeg ? BitmapEncoder.JpegEncoderId : BitmapEncoder.PngEncoderId, stream);
+        e.SetSoftwareBitmap(bmp); await e.FlushAsync(); stream.Seek(0);
+        var bytes = new byte[stream.Size];
+        using var reader = new Windows.Storage.Streams.DataReader(stream);
+        await reader.LoadAsync((uint)stream.Size); reader.ReadBytes(bytes); return bytes;
     }
 
     [DllImport("user32.dll")] static extern bool PrintWindow(nint h, nint dc, uint flags);

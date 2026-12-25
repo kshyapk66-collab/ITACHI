@@ -7,7 +7,7 @@ namespace Itachi.Service;
 
 public sealed record Reminder(string Id, DateTimeOffset At, string Text, string Kind, string Lang);
 
-/// <summary>Timers and reminders. They are saved, so one that came due while ITACHI was closed is still delivered, once, and said to be late.</summary>
+/// <summary>Timers and reminders. They are saved, so one that came due while ONE EYE GOD was closed is still delivered, once, and said to be late.</summary>
 public sealed class Reminders(Kernel k)
 {
     readonly Lock _gate = new(); DateTimeOffset? _next; bool _read;

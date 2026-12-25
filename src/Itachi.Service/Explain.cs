@@ -4,7 +4,7 @@ using Itachi.Core.Mind;
 namespace Itachi.Service;
 
 /// <summary>
-/// The explainer: a topic opened in ITACHI's own window, with pictures on top and facts under tabs, while ITACHI talks
+/// The explainer: a topic opened in ONE EYE GOD's own window, with pictures on top and facts under tabs, while ONE EYE GOD talks
 /// through it and its pointer rests on the thing being spoken about. This part holds what is open and where the tour
 /// stands; the voice decides how to say it.
 /// </summary>
