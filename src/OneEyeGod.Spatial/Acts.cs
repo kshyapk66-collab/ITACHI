@@ -123,6 +123,11 @@ public sealed partial class App
         if (_cursorTo is { } to) { var span = Math.Clamp(Vector2.Distance(_cursorFrom, to) / 2600f, .26f, .62f); _cursorT += dt; var q = Mo.Ease(_cursorT / span); _cursor = Vector2.Lerp(_cursorFrom, to, q) + new Vector2(0, -28 * MathF.Sin(q * MathF.PI)); m = true; if (_cursorT >= span) { _cursor = to; _cursorTo = null; } } // eased travel, timed by distance, smooth at any frame rate up to 120fps
         if (_cursor != null || _mark != null || _leaveAt > 0) { m = true; _wheelAge += dt; if (_leaveAt > 0 && _now > _leaveAt) { _leaveAt = 0; _mark = null; _cursor = _cursorTo = null; _wheel = 0; } }
         if (_held) { if (_eye.State != State.Ambient || _eye.Changing) _heldAt = _now; var was = _eye.Parked; _eye.Parked = _now - _heldAt > 20; var rest = Resting; if (rest != _rested) { _rested = rest; Home(); m = true; } m |= was != _eye.Parked || !rest; } else _eye.Parked = _rested = false;
+        // Idle park: whatever mode it is in, a few quiet seconds after the work ends the eye shrinks to its
+        // corner place and keeps turning there with its rings. Any real activity brings it back to the front.
+        var busy = _eye.Booting || _eye.State != State.Ambient || _eye.Changing || _typing || _capTill > 0 || _panels.Any(q => q.Hover || q.Held || q.Leaving < 0 && q.Id != "dock" && !Fixed(q.Id));
+        if (busy) { _idleAt = _now; if (_idlePark) { _idlePark = false; Home(); m = true; } }
+        else if (!_idlePark && _now - _idleAt > (_hud ? 15 : 6)) { _idlePark = true; if (_hud) Hud(false); Home(); m = true; }
         if (_press >= 0) { m = true; if ((_press += dt) > .5f) _press = -1; }
         if (_ghosts.Count > 0) { m = true; _ghosts.RemoveAll(g => _now - g.Born > 6); }
         if (_mark != null) { _markAge += dt; m |= _markAge < .6f; }
@@ -146,7 +151,7 @@ public sealed partial class App
         void T(Vector3 x, Vector3 y, Vector3 z) { var n = Vector3.Normalize(Vector3.Cross(y - x, z - x)); if (n.Z > 0) n = -n; v.AddRange([new(x, n, default), new(y, n, default), new(z, n, default)]); }
         T(tip, b, l); T(tip, r, b); return [.. v];
     }
-    bool _held, _rested; double _heldAt, _leaveAt; float _wheelAge; int _wheel; string _markKind = "box";
+    bool _held, _rested, _idlePark; double _heldAt, _leaveAt, _idleAt; float _wheelAge; int _wheel; string _markKind = "box";
     /// <summary>With the Sharingan left on and nothing going on, the eye goes back to its small place, still red.</summary>
     bool Resting => _held && _eye.State == State.Ambient && !_eye.Changing && _now - _heldAt > 5;
     /// <summary>The owner's clip and the change are one thing: the rings unlock on the first word, the wheel turns through it and locks on "Sharingan".</summary>

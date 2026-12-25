@@ -231,7 +231,7 @@ public sealed partial class App : IDisposable
     (float X, float Y, float R) Rest => (_work.Right - 62, Bottom - 42, 25); (float X, float Y, float R) Front => _eye.Changing ? (_w / 2f, Bottom - 330, 205) : _eye.Deep ? (_w / 2f, Bottom - 190, 112) : (_w / 2f, Bottom - 118, 72);
     void Home(bool jump = false)
     {
-        if (_eye.Booting) return; var big = _hud || _typing || _eye.State != State.Ambient || _eye.Deep && !Resting || _capTill > 0; var (x, y, r) = _hud ? HudFront : big ? Front : Rest; if (!big) { _gaze = null; _eye.Look(0, 0); }
+        if (_eye.Booting) return; var big = !_idlePark && (_hud || _typing || _eye.State != State.Ambient || _eye.Deep && !Resting || _capTill > 0); var (x, y, r) = _hud ? HudFront : big ? Front : Rest; if (!big) { _gaze = null; _eye.Look(0, 0); }
         if (jump) { _eye.X.Jump(x); _eye.Y.Jump(y); _eye.R.Jump(r); } else { _eye.X.To = x; _eye.Y.To = y; _eye.R.To = r; }
         if (_hud) return; var look = big ? _panels.LastOrDefault(p => p.Leaving < 0 && p is not Review) : null; _eye.Look(look == null ? 0 : (look.X.To + look.W / 2 - x) / 700, look == null ? 0 : (look.Y.To + look.H / 2 - y) / 700);
     }

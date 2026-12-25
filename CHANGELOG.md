@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## 1.0.0, December 2026
 
+- Idle park fixed (owner's PC report, 25 Dec): the eye stayed big and never shrank to the side. The old park timer only ran while DEVIL EYE was held, and an open cockpit kept it big forever. Now a few quiet seconds after work ends (6s, or 15s with the cockpit open and untouched) it shrinks to its corner place, rings still turning, devil horns and all; any activity, panel hover or typing brings it back to the front, and clicking the small eye still opens the menu.
+
 - DEVIL EYE design from the owner's picture (25 Dec): obsidian horns curving up, brow and cheek spikes, jaw spike, and three claw blades slashing across the eye, all distance-field shader with lava cracks glowing through the black and fire glow on the edges. The pupil becomes a vertical slit with a red rim. It grows out of the golden GOD EYE during the transformation and melts back when DEVIL EYE mode ends; rotation, voice reaction and the small corner eye all keep working, corner included. No photo pasted in, so it stays sharp at any size.
 
 - Side-rotation orbit rings around the eye (owner's screenshot, 25 Dec): three big tilted rings turn around the eye at different speeds and directions, with tick marks, glow and travelling lights, far half behind the ball and near half in front so they really orbit it. Golden in the normal GOD EYE, red in DEVIL EYE mode, colour melting with the transformation; voice level brightens the glow and the turn already speeds up with the voice. The small corner eye keeps two thicker rings so the side rotation still reads at that size, and its working ring now follows the mode colour too. Local only for now: not yet built or PC-tested.
