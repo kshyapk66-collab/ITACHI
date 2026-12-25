@@ -70,8 +70,8 @@ public sealed class Oculus(Engine e)
         float swing = d >= 0 ? Mo.Ease((d - .3f) / 1.2f) : back;
         float ringIn = presence * lit, voiceGlow = Level * _voice.V;
         (float Rad, float Speed, float Tilt, float Phase, float Ticks)[] orbits = small
-            ? [(108, .34f, .92f, .60f, 48), (122, -.22f, .70f, -.35f, 64)]
-            : [(112, .30f, .98f, .60f, 72), (125, -.18f, .74f, -.35f, 96), (139, .12f, 1.14f, 1.10f, 120)];
+            ? [(97, .34f, .92f, .60f, 48), (105, -.22f, .70f, -.35f, 64)]
+            : [(99, .30f, .98f, .60f, 72), (107, -.18f, .74f, -.35f, 96), (115, .12f, 1.14f, 1.10f, 120)];
         void Orbits(bool near)
         {
             if (ringIn < .01f) return;
@@ -111,17 +111,17 @@ public sealed class Oculus(Engine e)
         float lens = boot ? Mo.Seat(t, Cue.Lens, .34f) : 1;
         if (lens > 0)
         {
-            e.Layer(); var pupil = _pupil.V + Level * .05f * _voice.V - (d >= 0 ? .10f * Mo.Ease(d / .5f) : 0); float er = r * .70f * (1 + (1 - lens) * 2.2f);
+            e.Layer(); var pupil = _pupil.V + Level * .05f * _voice.V - (d >= 0 ? .10f * Mo.Ease(d / .5f) : 0); float er = r * .90f * (1 + (1 - lens) * 2.2f);
             e.Quad(Fx.Iris, X.V - er + knock * 1.6f * s, Y.V - er, er * 2, er * 2, new((turn * MathF.Tau + _turn * .8f) % MathF.Tau, gx, gy, lens), new(lit, pupil, flood, Level * _voice.V), new(_turn, flash, lens, blur), new(Mark(0), Mark(1), Mark(2), melt));
         }
         if (small) { if (_work.V > .01f) Ring(86, 6, _run % 1, -.2f, tone.Al(_work.V), .9f, -4, I, 1); Orbits(true); return; }
         // Outside: one full hairline, a scale on part of it, and two lights that travel only while something is happening.
         if (gb > 0)
         {
-            var m = Matrix4x4.CreateRotationX((1 - gb) * 2) * Matrix4x4.CreateTranslation(0, 0, (1 - gb) * 500); float o = open * 12; Ring(101 + o, thin * .8f, 0, 1, tone.Al(.50f * gb), 0, 2, m); Ring(105.5f + o, 4.5f, .06f + drift, .30f, pale.Al(.65f * gb), 0, 2, m, 0, 120); Ring(105.5f + o, 3, .62f + drift, .045f, pale.Al(.95f * gb), .35f, 2, m); Ring(105.5f + o, 3, .68f + drift, .015f, pale.Al(.95f * gb), .35f, 2, m);
+            var m = Matrix4x4.CreateRotationX((1 - gb) * 2) * Matrix4x4.CreateTranslation(0, 0, (1 - gb) * 500); float o = open * 12; Ring(94 + o, thin * .8f, 0, 1, tone.Al(.50f * gb), 0, 2, m); Ring(97.5f + o, 4.5f, .06f + drift, .30f, pale.Al(.65f * gb), 0, 2, m, 0, 120); Ring(97.5f + o, 3, .62f + drift, .045f, pale.Al(.95f * gb), .35f, 2, m); Ring(97.5f + o, 3, .68f + drift, .015f, pale.Al(.95f * gb), .35f, 2, m);
         }
-        if (_work.V > .01f) { Ring(101 + open * 12, 2.6f, _run % 1, -.24f, pale.Al(_work.V), .9f, -7, I, 1); Ring(101 + open * 12, 2.6f, (_run + .5f) % 1, -.14f, pale.Al(_work.V * .8f), .9f, -7, I, 1); }
-        if (d > Cue.Peak && d < Cue.Peak + .7f && !Still) { var u = (d - Cue.Peak) / .7f; Ring(112 + 130 * Mo.Out(u), 3 * (1 - u) + .6f, 0, 1, tone.Al((1 - u) * (1 - u)), .5f, -10, I); }
+        if (_work.V > .01f) { Ring(94 + open * 12, 2.6f, _run % 1, -.24f, pale.Al(_work.V), .9f, -7, I, 1); Ring(94 + open * 12, 2.6f, (_run + .5f) % 1, -.14f, pale.Al(_work.V * .8f), .9f, -7, I, 1); }
+        if (d > Cue.Peak && d < Cue.Peak + .7f && !Still) { var u = (d - Cue.Peak) / .7f; Ring(100 + 90 * Mo.Out(u), 3 * (1 - u) + .6f, 0, 1, tone.Al((1 - u) * (1 - u)), .5f, -10, I); }
         // Light leaves the eye in a streak when a mark lands and when the wheel locks.
         if (flood > .2f && d >= 0) { float st = MathF.Max(flash, .13f * flood); e.Quad(Fx.Flare, X.V - r * 3.6f, Y.V - r * .62f, r * 7.2f, r * .9f, Vector4.Lerp(new(1, .72f, .18f, 1), Tone.Crimson, hue).Al(Mo.Sat(st * 1.1f)), new(.16f + .22f * flash, -.9f, 0, 0), z: -30 * s); }
         Orbits(true);
