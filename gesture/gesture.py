@@ -1,6 +1,6 @@
-# ITACHI hand control, Iron Man style. Webcam + MediaPipe hand landmarks (21 points per hand),
+# ONE EYE GOD hand control, Iron Man style. Webcam + MediaPipe hand landmarks (21 points per hand),
 # geometric gesture rules over the landmarks - the same approach as the open hand-mouse projects
-# (mrinaldas2514/ai-virtual-mouse, skgtheking/hand_mouse, both MIT), written for ITACHI.
+# (mrinaldas2514/ai-virtual-mouse, skgtheking/hand_mouse, both MIT), written for ONE EYE GOD.
 #   index finger up        -> cursor follows it
 #   thumb+index pinch      -> click; hold the pinch = drag, open = drop
 #   thumb+middle pinch     -> right click
@@ -13,7 +13,7 @@ import os, sys, time, math, urllib.request
 MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
 
 def model_path():
-    home = os.path.join(os.path.expanduser("~"), ".itachi-gesture")
+    home = os.path.join(os.path.expanduser("~"), ".one-eye-god-gesture")
     os.makedirs(home, exist_ok=True)
     p = os.path.join(home, "hand_landmarker.task")
     if not os.path.exists(p):

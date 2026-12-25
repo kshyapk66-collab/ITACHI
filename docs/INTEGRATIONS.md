@@ -46,13 +46,13 @@ You need a free Cloudflare account and [Node.js](https://nodejs.org). In a termi
 ```powershell
 cd <ONE EYE GOD>\cloud
 npx wrangler login
-npx wrangler d1 create itachi
+npx wrangler d1 create one-eye-god
 ```
 
 Copy the `database_id` it prints into `<ONE EYE GOD>\cloud\wrangler.toml`, then:
 
 ```powershell
-npx wrangler d1 execute itachi --remote --file schema.sql
+npx wrangler d1 execute one-eye-god --remote --file schema.sql
 npx wrangler deploy
 ```
 
@@ -69,7 +69,7 @@ Scan the code with the phone's camera, then use "Add to Home screen". The code i
 
 | Service | Bringing earlier conversations in | While you chat |
 |---|---|---|
-| ChatGPT | Settings, Data controls, Export. Then `itachi-cli import <file>` | not possible |
+| ChatGPT | Settings, Data controls, Export. Then `one-eye-god-cli import <file>` | not possible |
 | Claude | Settings, Privacy, Export. Same import | through MCP, see below |
 | Gemini | Google Takeout, My Activity, Gemini Apps, JSON | not possible |
 | Any of them | the "Save to ONE EYE GOD" browser button, one page at a time | no |
@@ -77,7 +77,7 @@ Scan the code with the phone's camera, then use "Add to Home screen". The code i
 **MCP** lets Claude Desktop or Claude Code read your plan and memory and add tasks. Turn on "Let them use ONE EYE GOD" in Settings, Connections, then:
 
 ```powershell
-claude mcp add itachi -- <ONE EYE GOD>\app\itachi-cli.exe mcp
+claude mcp add one-eye-god -- <ONE EYE GOD>\app\one-eye-god-cli.exe mcp
 ```
 
 **Browser button (prototype):** in Chrome open `chrome://extensions`, turn on Developer mode, Load unpacked, choose `<ONE EYE GOD>\extension`. It saves the page you're on to Downloads\ONE EYE GOD, only when you press it. Tested on imitation pages, not yet on the real sites.

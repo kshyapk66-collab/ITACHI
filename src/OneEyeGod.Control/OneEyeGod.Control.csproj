@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>OneEyeGodSettings</AssemblyName>
+    <ApplicationIcon>..\..\assets\one-eye-god.ico</ApplicationIcon>
+    <RootNamespace>OneEyeGod.Control</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>..\OneEyeGod.Shell\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\..\assets\fonts\Anek.ttf" Link="Anek.ttf" />
+    <PackageReference Include="QRCoder" Version="1.*" />
+    <ProjectReference Include="..\OneEyeGod.Core\OneEyeGod.Core.csproj" />
+  </ItemGroup>
+</Project>

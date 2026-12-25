@@ -29,21 +29,21 @@ if (-not $script:CanSign) { Write-Host 'NOTE: no signing certificate configured,
 
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }; New-Item -ItemType Directory -Force $stage, $out | Out-Null
 # The settings window comes last: its WindowsBase.dll is the complete one, and the others get by with it.
-foreach ($p in 'Itachi.Service', 'Itachi.Cli', 'Itachi.Spatial', 'Itachi.Control') { dotnet publish (Join-Path $root "src\$p") -c Release -r win-x64 --self-contained true -v q --nologo -p:DebugType=none -p:GenerateDocumentationFile=false -o (Join-Path $stage 'app'); if ($LASTEXITCODE) { throw "Publishing $p failed." } }
+foreach ($p in 'OneEyeGod.Service', 'OneEyeGod.Cli', 'OneEyeGod.Spatial', 'OneEyeGod.Control') { dotnet publish (Join-Path $root "src\$p") -c Release -r win-x64 --self-contained true -v q --nologo -p:DebugType=none -p:GenerateDocumentationFile=false -o (Join-Path $stage 'app'); if ($LASTEXITCODE) { throw "Publishing $p failed." } }
 
 # Beside the program: fonts and sounds, the three small voice models (21 MB), the guides.
 New-Item -ItemType Directory -Force (Join-Path $stage 'assets'), (Join-Path $stage 'docs'), (Join-Path $stage 'models\audio') | Out-Null
-Copy-Item (Join-Path $root 'assets\cues.json'), (Join-Path $root 'assets\itachi.ico') (Join-Path $stage 'assets'); Copy-Item -Recurse (Join-Path $root 'assets\fonts') (Join-Path $stage 'assets'); New-Item -ItemType Directory (Join-Path $stage 'assets\sounds') | Out-Null; Copy-Item -Recurse (Join-Path $root 'assets\sounds\v2') (Join-Path $stage 'assets\sounds')
+Copy-Item (Join-Path $root 'assets\cues.json'), (Join-Path $root 'assets\one-eye-god.ico') (Join-Path $stage 'assets'); Copy-Item -Recurse (Join-Path $root 'assets\fonts') (Join-Path $stage 'assets'); New-Item -ItemType Directory (Join-Path $stage 'assets\sounds') | Out-Null; Copy-Item -Recurse (Join-Path $root 'assets\sounds\v2') (Join-Path $stage 'assets\sounds')
 $small = Join-Path $root 'models\audio'; $kws = 'sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01'; if (-not (Test-Path (Join-Path $small 'silero_vad.onnx'))) { throw 'The small voice models are missing. Run: bash scripts/get-models.sh small' }
 Copy-Item (Join-Path $small 'silero_vad.onnx'), (Join-Path $small 'gtcrn_simple.onnx') (Join-Path $stage 'models\audio'); New-Item -ItemType Directory (Join-Path $stage "models\audio\$kws") | Out-Null
-$speech = Get-Content (Join-Path $root 'src\Itachi.Service\Voice\Speech.cs') -Raw; foreach ($f in ([regex]::Matches($speech, 'Where\.Kws\("([^"]+)"\)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)) { Copy-Item (Join-Path $small "$kws\$f") (Join-Path $stage "models\audio\$kws") }
+$speech = Get-Content (Join-Path $root 'src\OneEyeGod.Service\Voice\Speech.cs') -Raw; foreach ($f in ([regex]::Matches($speech, 'Where\.Kws\("([^"]+)"\)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)) { Copy-Item (Join-Path $small "$kws\$f") (Join-Path $stage "models\audio\$kws") }
 foreach ($f in 'INTEGRATIONS.md', 'SECURITY.md', 'THIRD_PARTY_LICENSES.md') { Copy-Item (Join-Path $root "docs\$f") (Join-Path $stage 'docs') }; Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'NOTICE.md') $stage; Copy-Item -Recurse (Join-Path $root 'extension'), (Join-Path $root 'cloud') $stage
 # The owner's skill library (595 SKILL.md playbooks, about 6 MB): ONE EYE GOD searches and loads them itself.
 if (Test-Path (Join-Path $root 'skills')) { Copy-Item -Recurse (Join-Path $root 'skills') $stage }
 # Hand control engine (webcam + MediaPipe gestures). Python packages and the hand model download on first use.
 if (Test-Path (Join-Path $root 'gesture')) { Copy-Item -Recurse (Join-Path $root 'gesture') $stage }
 
-$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'; $src = Join-Path $root 'src\Itachi.Setup\Setup.cs'; $icon = Join-Path $root 'assets\itachi.ico'; $manifest = Join-Path $root 'src\Itachi.Setup\app.manifest'
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'; $src = Join-Path $root 'src\OneEyeGod.Setup\Setup.cs'; $icon = Join-Path $root 'assets\one-eye-god.ico'; $manifest = Join-Path $root 'src\OneEyeGod.Setup\app.manifest'
 $refs = '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll', '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Core.dll'
 & $csc /nologo /target:winexe /optimize+ /platform:x64 "/win32icon:$icon" "/win32manifest:$manifest" $refs "/out:$(Join-Path $stage 'Uninstall.exe')" $src; if ($LASTEXITCODE) { throw 'Building the uninstaller failed.' }
 Get-ChildItem (Join-Path $stage 'app') -Filter *.exe | ForEach-Object { Sign-OneEyeGod $_.FullName }; Sign-OneEyeGod (Join-Path $stage 'Uninstall.exe')

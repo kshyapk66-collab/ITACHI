@@ -27,7 +27,7 @@ What the owner does once:
 
 1. Turn on two-factor authentication on the GitHub account (SignPath requires it).
 2. Apply at <https://signpath.org/apply> with: project name **ONE EYE GOD**,
-   repository `https://github.com/kshyapk66-collab/ITACHI`, licence **MIT**,
+   repository `https://github.com/kshyapk66-collab/ONE EYE GOD`, licence **MIT**,
    and this page as the code signing policy. Mention that releases are built by
    `.github/workflows/build.yml` on GitHub-hosted runners.
 3. Install the SignPath GitHub App for the repository when asked.

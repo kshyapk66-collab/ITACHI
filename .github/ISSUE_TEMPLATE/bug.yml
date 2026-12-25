@@ -38,5 +38,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: "From %LOCALAPPDATA%\\Itachi\\data\\logs, only the lines around the problem"
+      description: "From %LOCALAPPDATA%\\OneEyeGod\\data\\logs, only the lines around the problem"
       render: text

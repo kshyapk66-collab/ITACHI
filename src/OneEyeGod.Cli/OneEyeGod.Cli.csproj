@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>one-eye-god-cli</AssemblyName><RootNamespace>OneEyeGod.Cli</RootNamespace><ApplicationManifest>..\OneEyeGod.Shell\app.manifest</ApplicationManifest></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\OneEyeGod.Core\OneEyeGod.Core.csproj" /></ItemGroup>
+</Project>

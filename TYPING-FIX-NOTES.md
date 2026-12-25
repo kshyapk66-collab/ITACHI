@@ -1,4 +1,4 @@
-# ITACHI typing fix
+# ONE EYE GOD typing fix
 
 Original 0.9.0 kept as-is except typing. The real fault: a prompt is composed by the model, but
 `type_text` only counted as the owner's order when the typed words matched the owner's sentence
@@ -7,23 +7,23 @@ in Notepad or anywhere else.
 
 Changed files:
 
-- `src/Itachi.Core/Mind/Sight.cs` — `Onscreen.TypingWanted`: the owner ordering writing
+- `src/OneEyeGod.Core/Mind/Sight.cs` — `Onscreen.TypingWanted`: the owner ordering writing
   ("Muse AI me prompt likh do", "Notepad me daal do", "write a prompt in Notepad", Hindi too).
-- `src/Itachi.Service/Tools.cs` — an explicit writing order allows typing the model-composed
+- `src/OneEyeGod.Service/Tools.cs` — an explicit writing order allows typing the model-composed
   prompt, multi-line included. Dictated-text rules unchanged. Password/protected fields,
   Observer mode and a "never" permission still refuse.
-- `src/Itachi.Hands/Hands.cs` — real click into the field (SetFocus alone gave no caret in
+- `src/OneEyeGod.Hands/Hands.cs` — real click into the field (SetFocus alone gave no caret in
   browsers/Electron), prompt/message-box fallback when the field name differs, editable-focus
   check, modifier release, slower Unicode batches, read-back verification, ValuePattern
   fallback, honest failure. Line breaks are Shift+Enter, so typing never sends.
-- `src/Itachi.Hands/Win.cs` — "Muse AI" finds the browser window titled "Muse".
-- `src/Itachi.Service/Voice/Conversation.cs` — waits for the owner's whole sentence before
+- `src/OneEyeGod.Hands/Win.cs` — "Muse AI" finds the browser window titled "Muse".
+- `src/OneEyeGod.Service/Voice/Conversation.cs` — waits for the owner's whole sentence before
   judging the order.
-- `src/Itachi.Spatial/Typing.cs` + `src/Itachi.Shell/Interop/Native.cs` — the typing bar
+- `src/OneEyeGod.Spatial/Typing.cs` + `src/OneEyeGod.Shell/Interop/Native.cs` — the typing bar
   verifies it really got the keyboard and retries once.
-- `tests/Itachi.Tests/SightTests.cs` — writing-order phrases covered.
+- `tests/OneEyeGod.Tests/SightTests.cs` — writing-order phrases covered.
 - Name and version unchanged.
-- `src/Itachi.Spatial/Oculus.cs` — the Sharingan wheel now turns visibly with the voice (before: one turn in ~49 seconds, so it looked still while speaking).
+- `src/OneEyeGod.Spatial/Oculus.cs` — the Sharingan wheel now turns visibly with the voice (before: one turn in ~49 seconds, so it looked still while speaking).
 
 Not proven on a real Windows PC yet: build the installer, install, then say
 "Muse AI me prompt likh do" and "Notepad me prompt likh do" and check both fill the box
@@ -33,7 +33,7 @@ without sending.
 ## Coding abilities added (23 December 2026)
 
 Design, name and version unchanged; no outside repo copied in. New tools in
-`src/Itachi.Service/Tools.cs`: `file_read` / `folder_list` / `file_write` (owner's profile
+`src/OneEyeGod.Service/Tools.cs`: `file_read` / `folder_list` / `file_write` (owner's profile
 folders only, secret and self-running files refused, size caps, undo restores the old file),
 `run_command` (PowerShell, working folder, time limit, output + errors + exit code returned;
 Guardian `command.run` still asks approval every time, summary shows the command), and
@@ -49,7 +49,7 @@ something (one approval tap per command).
 
 ## REA ability (23 Dec 2026)
 
-- `rea` tool in `src/Itachi.Service/Tools.cs`: REA (Reverse Engineer Anything,
+- `rea` tool in `src/OneEyeGod.Service/Tools.cs`: REA (Reverse Engineer Anything,
   morluto/rea, MIT) analyze/inspect/doctor commands only, target inside the
   owner's profile, via `npx -y rea-agents@latest`, approval card every run
   (command.run), evidence capped, limitations/unknowns reported honestly.
@@ -73,16 +73,16 @@ something (one approval tap per command).
 - Blocked on purpose: setup/uninstall, install/uninstall/push/start/stop ADB,
   debug-with-gdb/rizin, execute-rizin-command, annotate, environment
   build/serve/export, evidence-import. Destructive or state-changing REA
-  commands never run from ITACHI.
+  commands never run from ONE EYE GOD.
 - Target (when given) must exist inside the owner's profile (SafePath);
   doctor/list commands need no target. Approval card every run, summary shows
-  the command. Prompts teach ITACHI to choose the command itself when the
+  the command. Prompts teach ONE EYE GOD to choose the command itself when the
   owner asks how an app/website/feature works or to clone/rebuild it.
 
 
 ## Video editing (added 23 Dec 2026, corrected same day)
 
-- Owner's correction: ITACHI must NOT edit video by itself (no FFmpeg
+- Owner's correction: ONE EYE GOD must NOT edit video by itself (no FFmpeg
   direct-edit tool; one was briefly added and removed the same day).
   Editing always happens inside a real editor app on the PC - CapCut,
   Premiere Pro, Filmora, DaVinci Resolve, whichever is installed -
@@ -101,7 +101,7 @@ something (one approval tap per command).
   waseemnasir2k26/reelforge) but they edit directly with FFmpeg, which
   the owner rejected; hoodini/yuv-studio is AGPL, not used.
 - Resources: `asset_get` downloads memes/SFX/music/stock/stickers/GIFs/
-  fonts/subtitles into Downloads/ITACHI-assets (exact https address from
+  fonts/subtitles into Downloads/ONE EYE GOD-assets (exact https address from
   owner or a read page only, media/font/subtitle extensions only, never
   executables/archives, 200 MB cap, approval card every download, summary
   shows source host + file). Prompts: free royalty-free sources first

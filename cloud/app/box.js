@@ -5,7 +5,7 @@ export const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(
 export const raw = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 export async function open(master) {
   const k = await crypto.subtle.importKey("raw", raw(master), "HKDF", false, ["deriveKey", "deriveBits"]);
-  const of = info => ({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: enc.encode("itachi/v1/" + info) });
+  const of = info => ({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: enc.encode("one-eye-god/v1/" + info) });
   const key = await crypto.subtle.deriveKey(of("box"), k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   return {
     token: b64(await crypto.subtle.deriveBits(of("phone"), k, 256)),

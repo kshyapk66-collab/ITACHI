@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>OneEyeGod.Live</RootNamespace>
+    <ApplicationManifest>..\..\src\OneEyeGod.Shell\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OneEyeGod.Hands\OneEyeGod.Hands.csproj" />
+  </ItemGroup>
+</Project>

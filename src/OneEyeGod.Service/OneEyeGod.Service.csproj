@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>OneEyeGodCore</AssemblyName>
+    <ApplicationIcon>..\..\assets\one-eye-god.ico</ApplicationIcon>
+    <RootNamespace>OneEyeGod.Service</RootNamespace>
+    <ApplicationManifest>..\OneEyeGod.Shell\app.manifest</ApplicationManifest>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.*" />
+    <ProjectReference Include="..\OneEyeGod.Core\OneEyeGod.Core.csproj" />
+    <ProjectReference Include="..\OneEyeGod.Hands\OneEyeGod.Hands.csproj" />
+    <InternalsVisibleTo Include="OneEyeGod.Tests" />
+  </ItemGroup>
+</Project>

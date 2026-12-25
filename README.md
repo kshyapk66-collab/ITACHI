@@ -4,7 +4,7 @@
 
 **A Windows voice assistant you talk to in English, Hindi or Hinglish — it sees your screen, works your PC, writes code, and edits video inside your editor.**
 
-[![Build](https://github.com/kshyapk66-collab/ITACHI/actions/workflows/build.yml/badge.svg)](https://github.com/kshyapk66-collab/ITACHI/actions/workflows/build.yml)
+[![Build](https://github.com/kshyapk66-collab/ONE EYE GOD/actions/workflows/build.yml/badge.svg)](https://github.com/kshyapk66-collab/ONE EYE GOD/actions/workflows/build.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
@@ -48,14 +48,14 @@ ONE EYE GOD lives on your desktop as a glass cockpit with a red Sharingan-style 
 Requirements: 64-bit **Windows 11, or Windows 10 version 2004 or newer**, and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build. The setup program is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC" the first time: choose **More info**, then **Run anyway**. The signing pipeline is ready and the free SignPath route for open-source projects is documented in [SIGNING.md](SIGNING.md); until the owner is approved there, builds stay unsigned and Windows treats each one as new. Build from source:
 
 ```powershell
-git clone https://github.com/kshyapk66-collab/ITACHI.git
+git clone https://github.com/kshyapk66-collab/ONE EYE GOD.git
 cd ONE EYE GOD
 .\setup.ps1        # checks this PC, builds if needed, adds a Start menu shortcut
 ```
 
 `setup.ps1` needs no administrator rights and is safe to run again. Options: `-Desktop` for a desktop shortcut, `-StartWithWindows` to start at sign-in, `-Models` to also download the local offline models (about 9.5 GB), `-Remove` to remove the shortcuts (your data stays).
 
-Every push to `main` is also built by [GitHub Actions](https://github.com/kshyapk66-collab/ITACHI/actions) on a Windows runner, so the code in this repo is compile-checked.
+Every push to `main` is also built by [GitHub Actions](https://github.com/kshyapk66-collab/ONE EYE GOD/actions) on a Windows runner, so the code in this repo is compile-checked.
 
 In Git Bash you can also use `./run.sh` to build and start, and `./test.sh` to run the tests. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Connecting Google, GitHub or a phone: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
@@ -91,7 +91,7 @@ Things to try: "Muse AI me prompt likh do", "is jaisi website banao", "ye app ka
 
 ## Privacy
 
-Your memory, tasks and keys stay on your PC, in `%LOCALAPPDATA%\Itachi`. What you ask goes to the AI service you chose. Mail, memory and earlier chats are kept from an online AI unless you allow it. There is no account and no tracking. Details: [docs/SECURITY.md](docs/SECURITY.md).
+Your memory, tasks and keys stay on your PC, in `%LOCALAPPDATA%\OneEyeGod`. What you ask goes to the AI service you chose. Mail, memory and earlier chats are kept from an online AI unless you allow it. There is no account and no tracking. Details: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Known limits
 
