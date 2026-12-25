@@ -13,14 +13,38 @@ public static class Program
 {
     public static async Task<int> Main()
     {
-        using var one = new Mutex(true, @"Local\OneEyeGodCore-" + Peer.Name, out var mine); if (!mine) { Log.Info("another core already holds the lock, leaving it to that one"); return 0; }
+        using var one = new Mutex(false, @"Local\OneEyeGodCore-" + Peer.Name); bool mine; try { mine = one.WaitOne(TimeSpan.FromSeconds(20)); } catch (AbandonedMutexException) { mine = true; } if (!mine) { Log.Info("another core already holds the lock, leaving it to that one"); return 0; }
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Info("FATAL " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("background", e.Exception); e.SetObserved(); };
         // Only the owner's own ONE EYE GOD may touch the PC's power. A trial copy runs on borrowed data or another pipe.
         OneEyeGod.Hands.HandsService.DpiAware(); // physical pixels everywhere, so the cursor lands exactly on the element at any display scaling
         OneEyeGod.Hands.HandsService.InputArmed = true; OneEyeGod.Hands.HandsService.PowerArmed = Environment.GetEnvironmentVariable("ONE_EYE_GOD_DATA") == null && Environment.GetEnvironmentVariable("ONE_EYE_GOD_PIPE") == null;
-        try { var k = new Kernel(Paths.Data);
-            // Admin power, only when the owner turned it on: restart elevated once, Windows shows its own Yes/No prompt.
-            if (k.Settings.Flag("permission.admin") && !Admin.IsAdmin && Environment.GetEnvironmentVariable("ONE_EYE_GOD_ADMIN_TRIED") == null && Admin.RestartElevated() == null) return 0; if (Environment.GetEnvironmentVariable("ONE_EYE_GOD_NO_VOICE") == null) { try { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } catch (Exception e) { Log.Error("voice start, core continues without voice", e); } } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
+        // The core must come up connected no matter what: retry a failed start, and if the data
+        // itself is what breaks it, keep a backup copy aside and start clean rather than stay dead.
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var k = new Kernel(Paths.Data);
+                if (Environment.GetEnvironmentVariable("ONE_EYE_GOD_NO_VOICE") == null) { try { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } catch (Exception e) { Log.Error("voice start, core continues without voice", e); } }
+                using var host = new Host(k); var run = host.Run();
+                // Admin power, only when the owner turned it on: the pipe is already answering, so
+                // the eye shows connected first and the Windows Yes/No prompt comes after, once a day at most.
+                var today = DateTime.Now.ToString("yyyyMMdd");
+                if (k.Settings.Flag("permission.admin") && !Admin.IsAdmin && Environment.GetEnvironmentVariable("ONE_EYE_GOD_ADMIN_TRIED") == null && k.Settings.Get("permission.admin.tried") != today)
+                {
+                    k.Settings.Set("permission.admin.tried", today, Origin.Owner);
+                    _ = Task.Delay(1500).ContinueWith(_ => { try { if (Admin.RestartElevated() == null) host.Quit(); } catch (Exception e) { Log.Error("admin restart", e); } });
+                }
+                await run; return 0;
+            }
+            catch (Exception e)
+            {
+                Log.Error("start attempt " + attempt, e);
+                if (attempt >= 6) return 1;
+                if (attempt == 3) { try { foreach (var f in Directory.GetFiles(Paths.Data, "*.db*")) File.Move(f, f + ".broken-" + DateTime.Now.ToString("yyyyMMddHHmmss")); Log.Info("data kept aside as .broken backup, starting clean"); } catch (Exception be) { Log.Error("data backup", be); } }
+                await Task.Delay(2000);
+            }
+        }
     }
 }
 
@@ -29,6 +53,7 @@ public sealed class Host : IDisposable
 {
     readonly Kernel k; readonly TaskCompletionSource _quit = new(); readonly CancellationTokenSource _stop = new(); Hotkeys? _keys; bool _hidden, _greeted; DateTimeOffset _left;
     public Kernel Kernel => k;
+    public void Quit() => _quit.TrySetResult();
 
     public Host(Kernel kernel)
     {

@@ -86,7 +86,7 @@ public sealed partial class App : IDisposable
     static void StartCore()
     {
         if (Environment.GetEnvironmentVariable("ONE_EYE_GOD_NO_SPAWN") != null) return;
-        var exe = new[] { AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "..", "app"), Path.Combine(AppContext.BaseDirectory, "app"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "ONE EYE GOD", "app") }.Select(d => Path.GetFullPath(Path.Combine(d, "OneEyeGodCore.exe"))).FirstOrDefault(File.Exists);
+        var exe = new[] { AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "..", "app"), Path.Combine(AppContext.BaseDirectory, "app"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "ONE EYE GOD", "app"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "ITACHI", "app") }.SelectMany(d => new[] { Path.GetFullPath(Path.Combine(d, "OneEyeGodCore.exe")), Path.GetFullPath(Path.Combine(d, "ItachiCore.exe")) }).FirstOrDefault(File.Exists);
         if (exe == null) { Log.Info("core program not found next to the window, cannot start it"); return; }
         try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(exe) }); Log.Info("started the core"); } catch (Exception e) { Log.Error("start core", e); }
     }
