@@ -65,6 +65,19 @@ public static class Paths
         var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ONE EYE GOD");
         var old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Itachi");
         try { if (!Directory.Exists(home) && Directory.Exists(old)) Directory.Move(old, home); } catch { }
+        // If the old copy was still running the move fails; copy whatever is missing instead, so the
+        // owner's settings, memory and keys still come over and the core starts on real data.
+        try
+        {
+            if (Directory.Exists(old))
+                foreach (var f in Directory.EnumerateFiles(old, "*", SearchOption.AllDirectories))
+                {
+                    var to = Path.Combine(home, Path.GetRelativePath(old, f));
+                    if (File.Exists(to)) continue;
+                    try { Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(f, to); } catch { }
+                }
+        }
+        catch { }
         return Path.Combine(home, leaf);
     }
 }

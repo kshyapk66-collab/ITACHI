@@ -90,7 +90,10 @@ static class Setup
     {
         dir = Proper(dir); var need = 0L; using (var s = Payload()) using (var z = new ZipArchive(s)) need = z.Entries.Sum(e => e.Length);
         var drive = new DriveInfo(Path.GetPathRoot(dir)); if (drive.AvailableFreeSpace < need + 200000000) throw new InvalidOperationException("There isn't enough room on " + drive.Name + " ONE EYE GOD needs about " + (need / 1000000 + 200) + " MB.");
-        var list = Path.Combine(dir, List); var before = File.Exists(list) ? File.ReadAllLines(list) : new string[0]; if (before.Length > 0) Quit(dir); Directory.CreateDirectory(dir); var root = dir.TrimEnd('\\') + "\\"; var now = new List<string>(); var done = 0L;
+        var list = Path.Combine(dir, List); var before = File.Exists(list) ? File.ReadAllLines(list) : new string[0]; if (before.Length > 0) Quit(dir);
+        // The pre-rebrand copy lives in its own folder; if it is still running it holds the data and
+        // the database, and the new core cannot start on them. Close it first, wherever it is.
+        foreach (var p in Process.GetProcesses()) { try { var n = p.ProcessName; if ((n.StartsWith("Itachi", StringComparison.OrdinalIgnoreCase) || n.StartsWith("OneEyeGod", StringComparison.OrdinalIgnoreCase)) && p.Id != Process.GetCurrentProcess().Id) { p.Kill(); p.WaitForExit(4000); } } catch { } } Directory.CreateDirectory(dir); var root = dir.TrimEnd('\\') + "\\"; var now = new List<string>(); var done = 0L;
         // Written before the files, so that even an interrupted installation can be removed completely.
         using (var s = Payload()) using (var z = new ZipArchive(s))
         {

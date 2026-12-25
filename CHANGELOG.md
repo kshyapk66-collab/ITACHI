@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## 1.0.0, December 2026
 
+- Core start fixed after the rebrand (owner's PC report, 25 Dec): "The core didn't start" could happen when the old pre-rebrand copy was still running and holding the data folder and database, so the new core had nothing clean to start on. The installer now closes the old copy wherever it lives before installing; data migration copy-merges whatever the move could not take; a voice-start failure no longer kills the core; the window searches more places for the core program, logs plainly when it cannot find it, and retries starting it sooner.
+
 - Idle park fixed (owner's PC report, 25 Dec): the eye stayed big and never shrank to the side. The old park timer only ran while DEVIL EYE was held, and an open cockpit kept it big forever. Now a few quiet seconds after work ends (6s, or 15s with the cockpit open and untouched) it shrinks to its corner place, rings still turning, devil horns and all; any activity, panel hover or typing brings it back to the front, and clicking the small eye still opens the menu.
 
 - DEVIL EYE design from the owner's picture (25 Dec): obsidian horns curving up, brow and cheek spikes, jaw spike, and three claw blades slashing across the eye, all distance-field shader with lava cracks glowing through the black and fire glow on the edges. The pupil becomes a vertical slit with a red rim. It grows out of the golden GOD EYE during the transformation and melts back when DEVIL EYE mode ends; rotation, voice reaction and the small corner eye all keep working, corner included. No photo pasted in, so it stays sharp at any size.

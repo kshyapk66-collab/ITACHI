@@ -13,14 +13,14 @@ public static class Program
 {
     public static async Task<int> Main()
     {
-        using var one = new Mutex(true, @"Local\OneEyeGodCore-" + Peer.Name, out var mine); if (!mine) return 0;
+        using var one = new Mutex(true, @"Local\OneEyeGodCore-" + Peer.Name, out var mine); if (!mine) { Log.Info("another core already holds the lock, leaving it to that one"); return 0; }
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Info("FATAL " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("background", e.Exception); e.SetObserved(); };
         // Only the owner's own ONE EYE GOD may touch the PC's power. A trial copy runs on borrowed data or another pipe.
         OneEyeGod.Hands.HandsService.DpiAware(); // physical pixels everywhere, so the cursor lands exactly on the element at any display scaling
         OneEyeGod.Hands.HandsService.InputArmed = true; OneEyeGod.Hands.HandsService.PowerArmed = Environment.GetEnvironmentVariable("ONE_EYE_GOD_DATA") == null && Environment.GetEnvironmentVariable("ONE_EYE_GOD_PIPE") == null;
         try { var k = new Kernel(Paths.Data);
             // Admin power, only when the owner turned it on: restart elevated once, Windows shows its own Yes/No prompt.
-            if (k.Settings.Flag("permission.admin") && !Admin.IsAdmin && Environment.GetEnvironmentVariable("ONE_EYE_GOD_ADMIN_TRIED") == null && Admin.RestartElevated() == null) return 0; if (Environment.GetEnvironmentVariable("ONE_EYE_GOD_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
+            if (k.Settings.Flag("permission.admin") && !Admin.IsAdmin && Environment.GetEnvironmentVariable("ONE_EYE_GOD_ADMIN_TRIED") == null && Admin.RestartElevated() == null) return 0; if (Environment.GetEnvironmentVariable("ONE_EYE_GOD_NO_VOICE") == null) { try { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } catch (Exception e) { Log.Error("voice start, core continues without voice", e); } } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
     }
 }
 
