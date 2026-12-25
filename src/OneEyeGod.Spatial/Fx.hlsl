@@ -187,7 +187,11 @@ float4 ps_iris(I i) : SV_Target
             float flame = noise(e * 5 + float2(0, -scr.z * 1.35)); g += float3(1, .22, .03) * devil * smoothstep(.42, .96, r) * pow(flame, 3) * 1.5;
             float3 metal = lerp(float3(.030, .018, .002), float3(.012, .004, .007), devil) + lerp(float3(.16, .10, .020), float3(.07, .026, .030), devil) * dif * dif + float3(1, .86, .62) * pow(saturate(dot(nn, H)), 90) * .30 + lerp(GOLD, float3(1, .10, .08), devil) * pow(1 - saturate(nn.z), 1.6) * .85;     // black, polished, edges catching the red around them
             float hollow = smoothstep(.235, .20, r) * (1 - m) * devil; metal = lerp(metal, float3(.006, .001, .002), hollow); g = lerp(g, metal, ink);
-            float ge = .165 * ease((m - .72) / .28), gm = smoothstep(ge + w1, ge - w1, r) * step(.001, ge); g = lerp(g, lerp(float3(.98, .66, .10), float3(.95, .060, .055), devil) * (.55 + .70 * dif) + pow(saturate(dot(nn, H)), 24) * .5, gm);
+            float ge = .165 * ease((m - .72) / .28), gm = smoothstep(ge + w1, ge - w1, r) * step(.001, ge);
+            float slitD = length(e / float2(.052 + .020 * a.w, .30)) - 1, slit = smoothstep(w1 * 14, -w1 * 14, slitD) * devil * ease(m * 2 - .2);
+            float slitRim = exp(-pow(slitD * .30, 2) / .0012) * devil * ease(m * 2 - .2);
+            g = lerp(g, lerp(float3(.98, .66, .10), float3(.95, .060, .055), devil) * (.55 + .70 * dif) + pow(saturate(dot(nn, H)), 24) * .5, gm * (1 - slit));
+            g = lerp(g, float3(.004, .000, .001), slit); g += float3(1.25, .14, .05) * slitRim * (1 - slit) * (1 + .8 * a.w);
             g *= 1 + .18 * a.w; g += lerp(float3(1, .72, .25), float3(1, .25, .18), devil) * front * 1.4; k = lerp(k, g, max(red, .94));
         }
         k *= lerp(1, .12, smoothstep(.93, 1.0, r)); k += glow * exp(-pow((r - .985) / .020, 2)) * .55 * lit;                                        // the seat the dome is held in
@@ -203,6 +207,66 @@ float4 ps_iris(I i) : SV_Target
     k += float3(1, .99, .98) * smoothstep(1.10, .80, length(hl / float2(.200, .070))) * .95 * lit; float2 h2 = float2(p.x - .34, p.y - .47); k += lerp(float3(1, .82, .48), float3(1, .62, .58), devil) * smoothstep(1.2, .2, length(h2 / float2(.11, .040))) * .30 * lit;
     float strip = smoothstep(.10, 0, abs(r0 - .90)) * smoothstep(.15, .85, dot(normalize(p + 1e-4), normalize(float2(.45, .89)))); k += glow * strip * .42 * lit; k += lerp(glow, 1, .25) * fr * .75 * lit;
     float al = smoothstep(1 + w, 1 - w, r0) * col.a * saturate(.25 + a.x * 2) * b.z; return float4(k, .985) * al;
+}
+// ---- DEVIL EYE ornaments: obsidian horns, brow spikes and three claw blades around the ball, from the owner's picture.
+// Distance fields again, so they grow out of the GOD EYE during the transformation and stay sharp at any size.
+// a: devil amount 0..1, front layer (0 horns behind the ball, 1 claws in front), voice level, turn
+float sdSeg(float2 p, float2 a1, float2 b1, float r1, float r2)
+{
+    float2 pa = p - a1, ba = b1 - a1; float h = saturate(dot(pa, ba) / dot(ba, ba));
+    return length(pa - ba * h) - lerp(r1, r2, h);
+}
+float devilShape(float2 p, float front)
+{
+    float2 q = float2(abs(p.x), p.y); float d = 9;
+    if (front < .5)
+    {
+        // two great horns curving up and out, tips sharp
+        d = min(d, sdSeg(q, float2(.55, -.22), float2(.92, -.48), .17, .12));
+        d = min(d, sdSeg(q, float2(.92, -.48), float2(1.12, -.94), .12, .06));
+        d = min(d, sdSeg(q, float2(1.12, -.94), float2(1.18, -1.40), .06, .010));
+        // brow ridge sweeping over the eye
+        d = min(d, sdSeg(q, float2(.12, -.58), float2(.62, -.72), .09, .075));
+        d = min(d, sdSeg(q, float2(.62, -.72), float2(1.04, -.44), .075, .03));
+        // cheek spikes pointing down and out
+        d = min(d, sdSeg(q, float2(.80, .16), float2(1.20, .50), .10, .02));
+        d = min(d, sdSeg(q, float2(.64, .54), float2(1.00, .94), .085, .018));
+        // jaw spikes under the eye
+        d = min(d, sdSeg(q, float2(.32, .74), float2(.54, 1.16), .085, .015));
+        d = min(d, sdSeg(float2(p.x, p.y), float2(0, .82), float2(0, 1.32), .09, .010));
+    }
+    else
+    {
+        // three long claw blades slashing diagonally across, as in the picture
+        [unroll] for (int k = 0; k < 3; k++)
+        {
+            float off = (k - 1) * .34;
+            d = min(d, sdSeg(p, float2(.62 + off, -1.02), float2(-.28 + off, .86), .012, .055));
+            d = min(d, sdSeg(p, float2(.30 + off, -.34), float2(-.28 + off, .86), .070, .012));
+        }
+    }
+    return d;
+}
+float4 ps_devil(I i) : SV_Target
+{
+    float grow = .55 + .45 * ease(a.x);
+    float2 p = (i.t * 2 - 1) * 1.55 / grow;
+    float sway = sin(a.w * 2.2) * .012; p.x += sway * max(-p.y, 0);
+    float d = devilShape(p, a.y);
+    float w = max(fwidth(d), .004);
+    float body = smoothstep(w, -w, d);
+    if (body < .002 && d > .22) discard;
+    // obsidian: near black, polished, with lava cracks glowing through it
+    float crack = noise(p * 7 + a.y * 13) * .6 + noise(p * 17 - a.y * 7) * .4;
+    float lava = pow(saturate(1 - abs(crack - .52) * 6), 3);
+    float shade = saturate(.5 - p.y * .35 + p.x * .18);
+    float3 k = float3(.012, .006, .010) + float3(.10, .05, .07) * shade * shade;
+    k += float3(1.15, .10, .03) * lava * (.55 + .75 * a.z + .25 * sin(scr.z * 2.4 + p.x * 4));
+    k += float3(1, .16, .05) * exp(-max(d, 0) * 9) * .55 * (1 + .8 * a.z);
+    k += float3(.9, .85, .9) * pow(saturate(1 - abs(d + .035) * 14), 3) * .35;
+    float al = body * ease(a.x) * col.a;
+    float glow = exp(-max(d, 0) * 5.5) * (1 - body) * ease(a.x) * col.a;
+    return float4(k * al + float3(1, .12, .03) * glow * .30 * (1 + a.z), saturate(al + glow * .35));
 }
 // The dark rim the cockpit's light sits on. a.x: which edge of the screen (0 top, 1 bottom, 2 left, 3 right)
 float4 ps_shade(I i) : SV_Target { float u = a.x < .5 ? i.t.y : a.x < 1.5 ? 1 - i.t.y : a.x < 2.5 ? i.t.x : 1 - i.t.x; float k = 1 - u; k = k * k * (3 - 2 * k) * col.a; return float4(col.rgb * k, k); }

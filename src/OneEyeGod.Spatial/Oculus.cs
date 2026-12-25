@@ -96,6 +96,15 @@ public sealed class Oculus(Engine e)
             }
         }
         Orbits(false);
+        // DEVIL EYE ornaments from the owner's picture: horns behind the ball now, claw blades in front after it.
+        // They grow with hue, so the transformation melts the GOD EYE into this design and back.
+        void Devil(float front)
+        {
+            if (hue < .01f) return;
+            float ds = r * 1.55f * (small ? 1.12f : 1);
+            e.Quad(Fx.Devil, X.V - ds, Y.V - ds, ds * 2, ds * 2, Tone.Ice.Al(presence * lit), new(hue, front, Level * _voice.V, _turn), z: front > .5f ? -18 * s : 6 * s);
+        }
+        Devil(0);
 
         // A fine dial, then a broad band in three unequal pieces. Each piece arrives from its own depth and is heard when it seats.
         float ga = boot ? Mo.Seat(t, Cue.Gimbal[0], .36f) : 1, gb = boot ? Mo.Seat(t, Cue.Gimbal[1], .36f) : 1;
@@ -114,7 +123,7 @@ public sealed class Oculus(Engine e)
             e.Layer(); var pupil = _pupil.V + Level * .05f * _voice.V - (d >= 0 ? .10f * Mo.Ease(d / .5f) : 0); float er = r * .90f * (1 + (1 - lens) * 2.2f);
             e.Quad(Fx.Iris, X.V - er + knock * 1.6f * s, Y.V - er, er * 2, er * 2, new((turn * MathF.Tau + _turn * .8f) % MathF.Tau, gx, gy, lens), new(lit, pupil, flood, Level * _voice.V), new(_turn, flash, lens, blur), new(Mark(0), Mark(1), Mark(2), melt));
         }
-        if (small) { if (_work.V > .01f) Ring(86, 6, _run % 1, -.2f, tone.Al(_work.V), .9f, -4, I, 1); Orbits(true); return; }
+        if (small) { if (_work.V > .01f) Ring(86, 6, _run % 1, -.2f, tone.Al(_work.V), .9f, -4, I, 1); Devil(1); Orbits(true); return; }
         // Outside: one full hairline, a scale on part of it, and two lights that travel only while something is happening.
         if (gb > 0)
         {
@@ -124,6 +133,7 @@ public sealed class Oculus(Engine e)
         if (d > Cue.Peak && d < Cue.Peak + .7f && !Still) { var u = (d - Cue.Peak) / .7f; Ring(100 + 90 * Mo.Out(u), 3 * (1 - u) + .6f, 0, 1, tone.Al((1 - u) * (1 - u)), .5f, -10, I); }
         // Light leaves the eye in a streak when a mark lands and when the wheel locks.
         if (flood > .2f && d >= 0) { float st = MathF.Max(flash, .13f * flood); e.Quad(Fx.Flare, X.V - r * 3.6f, Y.V - r * .62f, r * 7.2f, r * .9f, Vector4.Lerp(new(1, .72f, .18f, 1), Tone.Crimson, hue).Al(Mo.Sat(st * 1.1f)), new(.16f + .22f * flash, -.9f, 0, 0), z: -30 * s); }
+        Devil(1);
         Orbits(true);
         if (_voice.V > .01f) { float sz = r * 4.4f; e.Quad(Fx.Voice, X.V - sz / 2, Y.V - sz / 2, sz, sz, Tone.Ice, new(r * (1.15f + open * .14f), r * .62f, Mine ? 0 : 1, _voice.V), new(sz, 0, 0, 0), z: 8 * s); }
     }
