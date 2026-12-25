@@ -14,7 +14,7 @@ jobs:
       # The tests need a sound device and the voice models, so they run on a real PC; here everything is only built.
       - name: Build
         shell: bash
-        run: for p in src/Itachi.Service src/Itachi.Cli src/Itachi.Control src/Itachi.Spatial tests/Itachi.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
+        run: for p in src/OneEyeGod.Service src/OneEyeGod.Cli src/OneEyeGod.Control src/OneEyeGod.Spatial tests/OneEyeGod.Tests; do dotnet build "$p" -c Release --nologo -v q || exit 1; done
       - name: Small voice models
         shell: bash
         run: bash scripts/get-models.sh small
